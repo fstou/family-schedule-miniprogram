@@ -1,0 +1,83 @@
+{
+  "collections": [
+    {
+      "name": "families",
+      "indexes": [
+        { "fields": ["inviteCode"], "unique": true }
+      ],
+      "description": "家庭表"
+    },
+    {
+      "name": "family_members",
+      "indexes": [
+        { "fields": ["familyId"] },
+        { "fields": ["openId"], "unique": true }
+      ],
+      "description": "家庭成员表"
+    },
+    {
+      "name": "children",
+      "indexes": [
+        { "fields": ["familyId"] }
+      ],
+      "description": "小孩信息表"
+    },
+    {
+      "name": "activities",
+      "indexes": [
+        { "fields": ["familyId"] },
+        { "fields": ["childId"] },
+        { "fields": ["childIds"] },
+        { "fields": ["startDate"] },
+        { "fields": ["status"] }
+      ],
+      "description": "活动/日程表"
+    },
+    {
+      "name": "activity_types",
+      "indexes": [
+        { "fields": ["familyId"] }
+      ],
+      "description": "活动类型配置表"
+    }
+  ],
+  "presets": {
+    "activity_types": [
+      {
+        "name": "上学/放学",
+        "icon": "🏫",
+        "color": "#4CAF50",
+        "isSystem": true,
+        "type": "school"
+      },
+      {
+        "name": "辅导课",
+        "icon": "📚",
+        "color": "#2196F3",
+        "isSystem": true,
+        "type": "class"
+      },
+      {
+        "name": "兴趣班",
+        "icon": "🎨",
+        "color": "#FF9800",
+        "isSystem": true,
+        "type": "interest"
+      },
+      {
+        "name": "家庭活动",
+        "icon": "👨👩👧",
+        "color": "#E91E63",
+        "isSystem": true,
+        "type": "family"
+      },
+      {
+        "name": "其他",
+        "icon": "📌",
+        "color": "#9E9E9E",
+        "isSystem": true,
+        "type": "other"
+      }
+    ]
+  }
+}

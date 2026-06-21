@@ -1,0 +1,108 @@
+/* pages/join-family/join-family.wxss - 加入家庭页样式 */
+
+.join-container {
+  min-height: 100vh;
+  background-color: #F5F5F5;
+  padding: 20rpx;
+  padding-bottom: 60rpx;
+  box-sizing: border-box;
+}
+
+.section-card {
+  background-color: #FFFFFF;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+}
+
+.section-title {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: #333333;
+  margin-bottom: 8rpx;
+}
+
+.section-desc {
+  font-size: 24rpx;
+  color: #999999;
+  margin-bottom: 28rpx;
+}
+
+/* 表单字段 */
+.form-field {
+  margin-bottom: 28rpx;
+}
+
+.field-label {
+  font-size: 26rpx;
+  color: #666666;
+  margin-bottom: 10rpx;
+  display: block;
+}
+
+.required {
+  color: #F44336;
+}
+
+.field-input {
+  border: 2rpx solid #E0E0E0;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  font-size: 28rpx;
+  color: #333333;
+  width: 100%;
+  height: 80rpx;
+  box-sizing: border-box;
+}
+
+.code-input {
+  letter-spacing: 12rpx;
+  font-weight: bold;
+  text-align: center;
+  font-size: 36rpx;
+}
+
+/* 角色选择 */
+.role-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-top: 8rpx;
+}
+
+.role-option {
+  padding: 14rpx 28rpx;
+  border: 2rpx solid #E0E0E0;
+  border-radius: 32rpx;
+  font-size: 26rpx;
+  color: #666666;
+  background-color: #FFFFFF;
+  transition: all 0.2s;
+}
+
+.role-option.selected {
+  border-color: #4A90D9;
+  color: #4A90D9;
+  background-color: #F0F7FF;
+}
+
+/* 加入按钮 */
+.btn-join {
+  background-color: #4A90D9;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 12rpx;
+  padding: 28rpx 0;
+  font-size: 32rpx;
+  width: 100%;
+  margin-top: 24rpx;
+}
+
+.btn-join::after {
+  border: none;
+}
+
+.btn-join[disabled] {
+  background-color: #B0C4DE;
+  color: #FFFFFF;
+}

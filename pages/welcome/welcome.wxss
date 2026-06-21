@@ -1,0 +1,130 @@
+/* pages/welcome/welcome.wxss - 欢迎页样式 */
+
+.welcome-container {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #4A90D9 0%, #357ABD 40%, #F5F5F5 40%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 40rpx;
+  box-sizing: border-box;
+}
+
+/* 顶部区域 */
+.header-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 120rpx;
+  padding-bottom: 60rpx;
+}
+
+.logo-area {
+  width: 160rpx;
+  height: 160rpx;
+  background-color: rgba(255, 255, 255, 0.25);
+  border-radius: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24rpx;
+}
+
+.logo-icon {
+  font-size: 80rpx;
+}
+
+.app-title {
+  font-size: 44rpx;
+  font-weight: bold;
+  color: #FFFFFF;
+}
+
+/* 介绍区域 */
+.intro-section {
+  width: 100%;
+  background-color: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 40rpx;
+  margin-top: 20rpx;
+  box-sizing: border-box;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #F0F0F0;
+}
+
+.feature-item:last-child {
+  border-bottom: none;
+}
+
+.feature-icon {
+  font-size: 48rpx;
+  margin-right: 24rpx;
+  flex-shrink: 0;
+}
+
+.feature-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.feature-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #333333;
+  margin-bottom: 4rpx;
+}
+
+.feature-desc {
+  font-size: 24rpx;
+  color: #999999;
+}
+
+/* 操作按钮 */
+.action-section {
+  width: 100%;
+  margin-top: 60rpx;
+  padding-bottom: 80rpx;
+}
+
+.btn-create {
+  width: 100%;
+  height: 96rpx;
+  background-color: #4A90D9;
+  color: #FFFFFF;
+  font-size: 34rpx;
+  font-weight: bold;
+  border: none;
+  border-radius: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-create::after {
+  border: none;
+}
+
+.join-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 32rpx;
+  padding: 20rpx 0;
+}
+
+.join-link text:first-child {
+  font-size: 28rpx;
+  color: #4A90D9;
+}
+
+.join-link .arrow {
+  font-size: 32rpx;
+  color: #4A90D9;
+  margin-left: 8rpx;
+}

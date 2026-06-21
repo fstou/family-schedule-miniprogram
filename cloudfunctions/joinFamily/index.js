@@ -1,0 +1,66 @@
+// cloudfunctions/joinFamily/index.js
+const cloud = require('wx-server-sdk');
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const db = cloud.database();
+
+exports.main = async (event, context) => {
+  try {
+    const wxContext = cloud.getWXContext();
+    const openId = wxContext.OPENID;
+    const { inviteCode } = event;
+
+    if (!inviteCode || inviteCode.length !== 6) {
+      return { code: -1, msg: '邀请码格式错误' };
+    }
+
+    // 查找家庭
+    const familyRes = await db.collection('families')
+      .where({ inviteCode: inviteCode.toUpperCase() })
+      .get();
+
+    if (familyRes.data.length === 0) {
+      return { code: -1, msg: '邀请码无效' };
+    }
+
+    const family = familyRes.data[0];
+
+    // 检查用户是否已在家庭中
+    const existingRes = await db.collection('family_members')
+      .where({ openId })
+      .get();
+
+    if (existingRes.data.length > 0) {
+      return { code: -1, msg: '您已加入家庭，请先退出' };
+    }
+
+    // 添加家庭成员
+    await db.collection('family_members').add({
+      familyId: family._id,
+      openId: openId,
+      name: event.name || '新成员',
+      role: event.role || 'parent',
+      avatar: '',
+      phone: '',
+      notifyEnabled: true,
+      createdAt: db.serverDate(),
+      updatedAt: db.serverDate()
+    });
+
+    return {
+      code: 0,
+      msg: '加入成功',
+      data: {
+        familyId: family._id,
+        familyToken: family.familyToken || ''
+      }
+    };
+
+  } catch (err) {
+    console.error('joinFamily error:', err);
+    return {
+      code: -1,
+      msg: '服务器错误',
+      error: err.message
+    };
+  }
+};

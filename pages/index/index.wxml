@@ -1,0 +1,122 @@
+<!--pages/index/index.wxml - 日程主视图-->
+<view class="container">
+  <!-- 视图切换 -->
+  <view class="view-tabs">
+    <view class="view-tab {{currentView === 'day' ? 'active' : ''}}"
+          bindtap="onSwitchView" data-view="day">日</view>
+    <view class="view-tab {{currentView === 'week' ? 'active' : ''}}"
+          bindtap="onSwitchView" data-view="week">周</view>
+    <view class="view-tab {{currentView === 'month' ? 'active' : ''}}"
+          bindtap="onSwitchView" data-view="month">月</view>
+  </view>
+
+  <!-- 小孩筛选栏（在视图切换下方） -->
+  <scroll-view class="child-tabs" scroll-x="true" wx:if="{{children.length > 0}}">
+    <view class="tab-item {{currentChildId === '' ? 'active' : ''}}"
+          bindtap="onSelectChild" data-child-id="">
+      <view class="tab-avatar">全</view>
+      <text class="tab-name">全部</text>
+    </view>
+    <view class="tab-item {{currentChildId === item._id ? 'active' : ''}}"
+          wx:for="{{children}}" wx:key="_id"
+          bindtap="onSelectChild" data-child-id="{{item._id}}">
+      <view class="tab-avatar" style="background-color: {{item.color}};">
+        {{item.name[0]}}
+      </view>
+      <text class="tab-name">{{item.name}}</text>
+    </view>
+  </scroll-view>
+
+  <!-- 日期导航 -->
+  <view class="date-nav">
+    <view class="nav-arrow" bindtap="onPrevDate">‹</view>
+    <view class="nav-date" bindtap="onToday">今天</view>
+    <view class="nav-title">{{dateTitle}}</view>
+    <view class="nav-arrow" bindtap="onNextDate">›</view>
+  </view>
+
+  <!-- 日视图 -->
+  <scroll-view class="day-view" scroll-y="true" wx:if="{{currentView === 'day'}}">
+    <view wx:if="{{activities.length === 0}}" class="empty-state">
+      <view class="empty-icon">日</view>
+      <view class="empty-text">今天没有安排</view>
+      <button class="empty-action" bindtap="onAddActivity">添加日程</button>
+    </view>
+    <view wx:for="{{activities}}" wx:key="_id" class="schedule-card"
+          bindtap="onActivityTap" data-id="{{item._id}}">
+      <view class="card-stripe" style="background-color: {{item.childColor}};"></view>
+      <view class="card-content">
+        <view class="card-time">
+          <text>{{item.startTime}}</text>
+          <text class="time-sep">-</text>
+          <text>{{item.endTime}}</text>
+        </view>
+        <view class="card-title">{{item.title}}</view>
+        <view class="card-info">
+          <text class="info-tag" style="background-color: {{item.typeColor}};">
+            {{item.typeName}}
+          </text>
+          <text class="info-location" wx:if="{{item.location}}">{{item.location}}</text>
+        </view>
+        <view class="card-assignees" wx:if="{{item.assignees && item.assignees.length > 0}}">
+          <text class="assignee-label">接送: </text>
+          <text wx:for="{{item.assignees}}" wx:for-item="assignee" wx:key="name"
+                class="assignee-name-tag">{{assignee.roleLabel || assignee.name}} </text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 周视图 -->
+  <view class="week-view" wx:if="{{currentView === 'week'}}">
+    <view class="week-header">
+      <view class="week-day-header" wx:for="{{weekDays}}" wx:key="date">
+        <text class="day-name">{{item.dayName}}</text>
+        <text class="day-num {{item.isToday ? 'today' : ''}}">{{item.dayNum}}</text>
+      </view>
+    </view>
+    <scroll-view class="week-body" scroll-y="true">
+      <view class="week-grid">
+        <view class="week-day" wx:for="{{weekDays}}" wx:key="date">
+        <view class="day-events">
+            <view class="week-event"
+                  wx:for="{{item.events}}" wx:for-item="event" wx:key="_id"
+                  style="border-left-color: {{event.childColor}};"
+                  bindtap="onActivityTap" data-id="{{event._id}}">
+              <text class="week-event-time">{{event.startTime}}</text>
+              <text class="week-event-title">{{event.title}}</text>
+            </view>
+            <view class="week-empty" wx:if="{{item.events.length === 0}}">无</view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 月视图 -->
+  <view class="month-view" wx:if="{{currentView === 'month'}}">
+    <view class="month-header">
+      <text>日</text><text>一</text><text>二</text><text>三</text>
+      <text>四</text><text>五</text><text>六</text>
+    </view>
+    <view class="month-grid">
+      <view class="month-day {{item.isToday ? 'today' : ''}} {{item.isOtherMonth ? 'other-month' : ''}}"
+            wx:for="{{monthDays}}" wx:key="date"
+            bindtap="onDayTap" data-date="{{item.date}}">
+        <text class="day-num">{{item.dayNum}}</text>
+        <view class="day-dots">
+          <view class="event-dot"
+                wx:for="{{item.events}}" wx:for-item="event" wx:key="_id"
+                style="background-color: {{event.childColor}};">
+          </view>
+          <text class="more-dot" wx:if="{{item.events.length > 3}}">+{{item.events.length - 3}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 快速添加按钮 -->
+  <view class="fab-button" bindtap="onAddActivity">
+    <text class="fab-icon">+</text>
+  </view>
+</view>

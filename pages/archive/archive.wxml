@@ -1,0 +1,43 @@
+<!--pages/archive/archive.wxml - 历史归档页-->
+<view class="container">
+  <!-- 小孩筛选 -->
+  <view class="filter-section">
+    <picker bindchange="onChildFilterChange" value="{{childIndex}}" range="{{childOptions}}">
+      <view class="filter-btn">
+        <text>{{childOptions[childIndex]}}</text>
+        <text class="filter-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 归档活动列表 -->
+  <scroll-view class="archive-list" scroll-y="true" wx:if="{{activities.length > 0}}">
+    <view class="month-group" wx:for="{{groupedActivities}}" wx:key="month">
+      <view class="month-header">{{item.month}}月</view>
+      <view class="activity-item" wx:for="{{item.activities}}" wx:for-item="activity"
+            wx:key="_id"
+            bindtap="onActivityTap" data-id="{{activity._id}}">
+        <view class="activity-color" style="background-color: {{activity.childColor}};"></view>
+        <view class="activity-info">
+          <text class="activity-title">{{activity.title}}</text>
+          <text class="activity-time">{{activity.startDate}} {{activity.startTime}}</text>
+          <text class="activity-location" wx:if="{{activity.location}}">{{activity.location}}</text>
+        </view>
+        <text class="activity-type-tag" style="background-color: {{activity.typeColor}};">
+          {{activity.typeName}}
+        </text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{activities.length === 0 && !loading}}">
+    <view class="empty-icon">📦</view>
+    <view class="empty-text">暂无归档活动</view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-container" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+</view>

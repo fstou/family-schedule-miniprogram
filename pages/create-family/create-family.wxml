@@ -1,0 +1,143 @@
+<!--pages/create-family/create-family.wxml - 创建家庭向导-->
+<view class="wizard-container">
+  <!-- 步骤指示器 -->
+  <view class="step-indicator">
+    <view class="step-item {{currentStep >= 1 ? 'active' : ''}}">
+      <view class="step-circle">{{currentStep > 1 ? '✓' : '1'}}</view>
+      <text class="step-text">家庭信息</text>
+    </view>
+    <view class="step-line {{currentStep >= 2 ? 'active' : ''}}"></view>
+    <view class="step-item {{currentStep >= 2 ? 'active' : ''}}">
+      <view class="step-circle">{{currentStep > 2 ? '✓' : '2'}}</view>
+      <text class="step-text">添加小孩</text>
+    </view>
+    <view class="step-line {{currentStep >= 3 ? 'active' : ''}}"></view>
+    <view class="step-item {{currentStep >= 3 ? 'active' : ''}}">
+      <view class="step-circle">3</view>
+      <text class="step-text">邀请成员</text>
+    </view>
+  </view>
+
+  <!-- Step 1: 输入家庭名称 -->
+  <view class="step-content" wx:if="{{currentStep === 1}}">
+    <view class="section-card">
+      <view class="section-title">为您的家庭取个名字</view>
+      <view class="section-desc">例如：张家的日程、快乐一家人</view>
+      <input class="family-name-input" placeholder="请输入家庭名称"
+             placeholder-style="color:#999999;"
+             value="{{familyName}}" bindinput="onInputFamilyName"
+             maxlength="20" focus="{{true}}" adjust-position="{{true}}"/>
+    </view>
+    <button class="btn-next" bindtap="onNextStep1" disabled="{{isCreating}}">
+      {{isCreating ? '创建中...' : '下一步'}}
+    </button>
+  </view>
+
+  <!-- Step 2: 添加小孩 -->
+  <view class="step-content" wx:if="{{currentStep === 2}}">
+    <!-- 已添加的小孩列表 -->
+    <view class="child-list" wx:if="{{children.length > 0}}">
+      <view class="child-card" wx:for="{{children}}" wx:key="name">
+        <view class="child-avatar-small" style="background-color: {{item.color}};">
+          {{item.name[0]}}
+        </view>
+        <view class="child-info">
+          <text class="child-name">{{item.name}}</text>
+          <text class="child-detail" wx:if="{{item.school}}">{{item.school}} {{item.grade}}</text>
+        </view>
+        <text class="remove-btn" bindtap="onRemoveChild" data-index="{{index}}">✕</text>
+      </view>
+    </view>
+
+    <!-- 添加小孩表单 -->
+    <view class="section-card">
+      <view class="section-title">添加小孩信息</view>
+
+      <!-- 头像上传 -->
+      <view class="avatar-upload" bindtap="onChooseAvatar">
+        <image class="avatar-preview" wx:if="{{newChild.avatarUrl}}" src="{{newChild.avatarUrl}}" mode="aspectFill"/>
+        <view class="avatar-placeholder" wx:else style="background-color: {{newChild.color}};">
+          {{newChild.name ? newChild.name[0] : '+'}}
+        </view>
+        <text class="avatar-upload-text">点击上传照片</text>
+      </view>
+
+      <!-- 姓名输入 -->
+      <view class="form-field">
+        <text class="field-label">姓名/昵称 <text class="required">*</text></text>
+        <input class="field-input" placeholder="请输入小孩姓名或昵称"
+               placeholder-style="color:#999999;"
+               value="{{newChild.name}}" bindinput="onInputChildName"
+               adjust-position="{{true}}"/>
+      </view>
+
+      <!-- 学校输入 -->
+      <view class="form-field">
+        <text class="field-label">学校名称</text>
+        <input class="field-input" placeholder="请输入学校名称（可选）"
+               placeholder-style="color:#999999;"
+               value="{{newChild.school}}" bindinput="onInputChildSchool"
+               adjust-position="{{true}}"/>
+      </view>
+
+      <!-- 年级输入 -->
+      <view class="form-field">
+        <text class="field-label">年级</text>
+        <input class="field-input" placeholder="请输入年级（可选）"
+               placeholder-style="color:#999999;"
+               value="{{newChild.grade}}" bindinput="onInputChildGrade"
+               adjust-position="{{true}}"/>
+      </view>
+
+      <!-- 颜色选择 -->
+      <view class="form-field">
+        <text class="field-label">标识颜色</text>
+        <view class="color-options">
+          <view class="color-option {{newChild.color === item ? 'selected' : ''}}"
+                wx:for="{{colorOptions}}" wx:key="*this"
+                style="background-color: {{item}};"
+                bindtap="onSelectColor" data-color="{{item}}">
+            <text class="check-mark" wx:if="{{newChild.color === item}}">✓</text>
+          </view>
+        </view>
+      </view>
+
+      <button class="btn-add-child" bindtap="onAddChild">添加此小孩</button>
+    </view>
+
+    <button class="btn-next" bindtap="onNextStep2" disabled="{{isSaving}}">
+      {{isSaving ? '保存中...' : (children.length > 0 ? '下一步' : '跳过，稍后添加')}}
+    </button>
+  </view>
+
+  <!-- Step 3: 邀请家庭成员 -->
+  <view class="step-content" wx:if="{{currentStep === 3}}">
+    <view class="section-card">
+      <view class="section-title">邀请家庭成员加入</view>
+      <view class="section-desc">将邀请码分享给家庭成员，他们输入后即可加入</view>
+
+      <!-- 邀请码展示 -->
+      <view class="invite-code-section">
+        <text class="invite-label">邀请码</text>
+        <view class="invite-code-display">
+          <text class="invite-code-text">{{inviteCode}}</text>
+          <text class="copy-btn" bindtap="onCopyCode">复制</text>
+        </view>
+      </view>
+
+      <!-- 二维码展示 -->
+      <view class="qr-section" wx:if="{{qrCodeUrl}}">
+        <text class="invite-label">扫码加入</text>
+        <image class="qr-code" src="{{qrCodeUrl}}" mode="aspectFit"/>
+        <text class="qr-tip">家庭成员扫描此二维码可直接加入</text>
+      </view>
+
+      <view class="no-qr-tip" wx:else>
+        <text>💡 将邀请码「{{inviteCode}}」分享给家庭成员</text>
+        <text>他们在加入家庭时输入此邀请码即可</text>
+      </view>
+    </view>
+
+    <button class="btn-next btn-complete" bindtap="onComplete">完成，开始使用</button>
+  </view>
+</view>

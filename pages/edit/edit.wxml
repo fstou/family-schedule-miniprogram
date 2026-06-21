@@ -1,0 +1,190 @@
+<!--pages/edit/edit.wxml - 新增/编辑日程页-->
+<view class="container">
+  <scroll-view class="form-scroll" scroll-y="true">
+    <!-- 关联小孩（支持多选） -->
+    <view class="form-section">
+      <view class="section-title">关联小孩</view>
+      <view class="child-selector">
+        <!-- 全选按钮 -->
+        <view class="child-option {{children.length > 0 && selectedChildIds.length === children.length ? 'selected' : ''}}"
+              bindtap="onSelectAllChildren">
+          <view class="child-avatar all-avatar">全</view>
+          <text>全部</text>
+        </view>
+        <!-- 各小孩 -->
+        <view class="child-option {{selectedChildIds.indexOf(item._id) >= 0 ? 'selected' : ''}}"
+              wx:for="{{children}}" wx:key="_id"
+              bindtap="onSelectChild" data-id="{{item._id}}">
+          <view class="child-avatar" style="background-color: {{item.color}};">
+            {{item.name[0]}}
+          </view>
+          <text>{{item.name}}</text>
+          <view class="check-icon" wx:if="{{selectedChildIds.indexOf(item._id) >= 0}}">✓</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 活动名称 -->
+    <view class="form-section">
+      <view class="section-title">活动名称</view>
+      <input class="form-input" placeholder="请输入活动名称"
+             placeholder-style="color:#999999;"
+             value="{{form.title}}" bindinput="onInputChange" data-field="title"/>
+    </view>
+
+    <!-- 活动类型 -->
+    <view class="form-section">
+      <view class="section-title">活动类型</view>
+      <view class="type-selector">
+        <view class="type-option {{form.type === item.type ? 'selected' : ''}}"
+              wx:for="{{typeOptions}}" wx:key="type"
+              bindtap="onSelectType" data-type="{{item.type}}">
+          <text class="type-icon">{{item.icon}}</text>
+          <text class="type-name">{{item.name}}</text>
+        </view>
+      </view>
+      <view class="custom-type" wx:if="{{form.type === 'other'}}">
+        <input class="form-input" placeholder="请输入自定义类型名称"
+               placeholder-style="color:#999999;"
+               value="{{form.typeName}}" bindinput="onInputChange" data-field="typeName"/>
+      </view>
+    </view>
+
+    <!-- 地点/机构 -->
+    <view class="form-section">
+      <view class="section-title">地点/机构</view>
+      <input class="form-input" placeholder="请输入地点或机构名称"
+             placeholder-style="color:#999999;"
+             value="{{form.location}}" bindinput="onInputChange" data-field="location"/>
+    </view>
+
+    <!-- 详细地址 -->
+    <view class="form-section">
+      <view class="section-title">详细地址</view>
+      <input class="form-input" placeholder="请输入详细地址（可选）"
+             placeholder-style="color:#999999;"
+             value="{{form.address}}" bindinput="onInputChange" data-field="address"/>
+    </view>
+
+    <!-- 日期设置 -->
+    <view class="form-section">
+      <view class="section-title">日期设置</view>
+      <view class="date-row">
+        <text class="date-label">开始日期</text>
+        <picker mode="date" value="{{form.startDate}}" bindchange="onStartDateChange">
+          <view class="date-value">{{form.startDate || '请选择'}}</view>
+        </picker>
+      </view>
+      <view class="date-row">
+        <text class="date-label">结束日期</text>
+        <picker mode="date" value="{{form.endDate}}" bindchange="onEndDateChange">
+          <view class="date-value">{{form.endDate || '不结束'}}</view>
+        </picker>
+        <text class="clear-btn" bindtap="onClearEndDate" wx:if="{{form.endDate}}">✕</text>
+      </view>
+    </view>
+
+    <!-- 时间设置 -->
+    <view class="form-section">
+      <view class="section-title">时间设置</view>
+      <view class="time-row">
+        <text class="time-label">开始时间</text>
+        <picker mode="time" value="{{form.startTime}}" bindchange="onStartTimeChange">
+          <view class="time-value">{{form.startTime || '请选择'}}</view>
+        </picker>
+      </view>
+      <view class="time-row">
+        <text class="time-label">结束时间</text>
+        <picker mode="time" value="{{form.endTime}}" bindchange="onEndTimeChange">
+          <view class="time-value">{{form.endTime || '请选择'}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <!-- 重复设置 -->
+    <view class="form-section">
+      <view class="section-title">重复设置</view>
+      <view class="repeat-options">
+        <view class="repeat-option {{form.repeatType === 'none' ? 'selected' : ''}}"
+              bindtap="onSelectRepeat" data-type="none">不重复</view>
+        <view class="repeat-option {{form.repeatType === 'daily' ? 'selected' : ''}}"
+              bindtap="onSelectRepeat" data-type="daily">每天</view>
+        <view class="repeat-option {{form.repeatType === 'weekly' ? 'selected' : ''}}"
+              bindtap="onSelectRepeat" data-type="weekly">每周</view>
+        <view class="repeat-option {{form.repeatType === 'monthly' ? 'selected' : ''}}"
+              bindtap="onSelectRepeat" data-type="monthly">每月</view>
+      </view>
+      <view class="weekday-selector" wx:if="{{form.repeatType === 'weekly'}}">
+        <text class="weekday-label">选择星期：</text>
+        <view class="weekday-options">
+          <view class="weekday-option {{form.repeatDays.indexOf(1) >= 0 ? 'selected' : ''}}"
+                bindtap="onToggleWeekDay" data-day="1">一</view>
+          <view class="weekday-option {{form.repeatDays.indexOf(2) >= 0 ? 'selected' : ''}}"
+                bindtap="onToggleWeekDay" data-day="2">二</view>
+          <view class="weekday-option {{form.repeatDays.indexOf(3) >= 0 ? 'selected' : ''}}"
+                bindtap="onToggleWeekDay" data-day="3">三</view>
+          <view class="weekday-option {{form.repeatDays.indexOf(4) >= 0 ? 'selected' : ''}}"
+                bindtap="onToggleWeekDay" data-day="4">四</view>
+          <view class="weekday-option {{form.repeatDays.indexOf(5) >= 0 ? 'selected' : ''}}"
+                bindtap="onToggleWeekDay" data-day="5">五</view>
+          <view class="weekday-option {{form.repeatDays.indexOf(6) >= 0 ? 'selected' : ''}}"
+                bindtap="onToggleWeekDay" data-day="6">六</view>
+          <view class="weekday-option {{form.repeatDays.indexOf(7) >= 0 ? 'selected' : ''}}"
+                bindtap="onToggleWeekDay" data-day="7">日</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 接送安排 -->
+    <view class="form-section">
+      <view class="section-title">接送安排</view>
+      <view class="role-selector">
+        <view class="role-option {{selectedRoles.indexOf(item.role) >= 0 ? 'selected' : ''}}"
+              wx:for="{{presetRoles}}" wx:key="role"
+              bindtap="onToggleRole" data-role="{{item.role}}">
+          <view class="role-avatar" style="background-color: {{item.color}};">
+            {{item.label[0]}}
+          </view>
+          <text class="role-name">{{item.label}}</text>
+          <view class="check-icon" wx:if="{{selectedRoles.indexOf(item.role) >= 0}}">✓</view>
+        </view>
+      </view>
+      <!-- 已选角色的自定义名称输入 -->
+      <view class="role-name-inputs" wx:if="{{selectedRoles.length > 0}}">
+        <view class="role-name-row" wx:for="{{selectedRoles}}" wx:key="*this">
+          <text class="role-name-label">{{roleLabelMap[item]}}称呼：</text>
+          <input class="role-name-input" placeholder="选填称呼"
+                 placeholder-style="color:#999999;"
+                 value="{{selectedRoleNames[item]}}"
+                 bindinput="onRoleNameInput" data-role="{{item}}"/>
+        </view>
+      </view>
+    </view>
+
+    <!-- 提醒设置 -->
+    <view class="form-section">
+      <view class="section-title">提醒设置</view>
+      <view class="notify-options">
+        <view class="notify-option {{form.notifyMinutes === item.value ? 'selected' : ''}}"
+              wx:for="{{notifyOptions}}" wx:key="value"
+              bindtap="onSelectNotify" data-minutes="{{item.value}}">
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <!-- 备注 -->
+    <view class="form-section">
+      <view class="section-title">备注</view>
+      <textarea class="form-textarea" placeholder="添加备注（可选）"
+                placeholder-style="color:#999999;"
+                value="{{form.notes}}" bindinput="onInputChange" data-field="notes"
+                maxlength="200" auto-height></textarea>
+    </view>
+
+    <!-- 提交按钮 -->
+    <view class="submit-section">
+      <button class="btn-submit" bindtap="onSubmit">保存</button>
+    </view>
+  </scroll-view>
+</view>

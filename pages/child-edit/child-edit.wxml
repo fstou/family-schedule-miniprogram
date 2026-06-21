@@ -1,0 +1,71 @@
+<!--pages/child-edit/child-edit.wxml - 添加/编辑小孩信息-->
+<view class="container">
+  <view class="form-section">
+    <view class="avatar-section" bindtap="onChooseAvatar">
+      <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"/>
+      <view class="avatar" wx:else style="background-color: {{form.color}};">
+        {{form.name ? form.name[0] : '?'}}
+      </view>
+      <text class="avatar-tip">点击上传照片</text>
+    </view>
+  </view>
+
+  <view class="form-section">
+    <view class="form-row">
+      <text class="form-label">姓名/昵称</text>
+      <input class="form-input" placeholder="请输入小孩姓名或昵称"
+             placeholder-style="color:#999999;"
+             value="{{form.name}}" bindinput="onInputName"
+             adjust-position="{{true}}"/>
+    </view>
+  </view>
+
+  <view class="form-section">
+    <view class="form-row">
+      <text class="form-label">学校名称</text>
+      <input class="form-input" placeholder="请输入学校名称（可选）"
+             placeholder-style="color:#999999;"
+             value="{{form.school}}" bindinput="onInputSchool"
+             adjust-position="{{true}}"/>
+    </view>
+  </view>
+
+  <view class="form-section">
+    <view class="form-row">
+      <text class="form-label">年级</text>
+      <input class="form-input" placeholder="请输入年级（可选）"
+             placeholder-style="color:#999999;"
+             value="{{form.grade}}" bindinput="onInputGrade"
+             adjust-position="{{true}}"/>
+    </view>
+  </view>
+
+  <view class="form-section">
+    <view class="form-row">
+      <text class="form-label">标识颜色</text>
+      <view class="color-options">
+        <view class="color-option {{form.color === item ? 'selected' : ''}}"
+              wx:for="{{colorOptions}}" wx:key="*this"
+              style="background-color: {{item}};"
+              bindtap="onSelectColor" data-color="{{item}}">
+          <text class="check-mark" wx:if="{{form.color === item}}">✓</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="form-section">
+    <view class="form-row">
+      <text class="form-label">备注</text>
+      <textarea class="form-textarea" placeholder="添加备注（可选）"
+                placeholder-style="color:#999999;"
+                value="{{form.notes}}" bindinput="onInputNotes"
+                maxlength="200" auto-height adjust-position="{{true}}"></textarea>
+    </view>
+  </view>
+
+  <view class="submit-section">
+    <button class="btn-save" bindtap="onSave">保存</button>
+    <button class="btn-delete" bindtap="onDelete" wx:if="{{isEdit}}">删除</button>
+  </view>
+</view>

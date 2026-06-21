@@ -1,0 +1,41 @@
+<!--pages/join-family/join-family.wxml - 加入家庭-->
+<view class="join-container">
+  <view class="section-card">
+    <view class="section-title">加入家庭</view>
+    <view class="section-desc">输入家庭成员分享的邀请码即可加入</view>
+
+    <!-- 邀请码输入 -->
+    <view class="form-field">
+      <text class="field-label">邀请码 <text class="required">*</text></text>
+      <input class="field-input code-input" placeholder="请输入6位邀请码"
+             placeholder-style="color:#999999;"
+             value="{{inviteCode}}" bindinput="onInputCode"
+             maxlength="6" adjust-position="{{true}}"/>
+    </view>
+
+    <!-- 姓名输入 -->
+    <view class="form-field">
+      <text class="field-label">您的姓名 <text class="required">*</text></text>
+      <input class="field-input" placeholder="请输入您的姓名"
+             placeholder-style="color:#999999;"
+             value="{{name}}" bindinput="onInputName"
+             maxlength="10" adjust-position="{{true}}"/>
+    </view>
+
+    <!-- 角色选择 -->
+    <view class="form-field">
+      <text class="field-label">您的身份 <text class="required">*</text></text>
+      <view class="role-options">
+        <view class="role-option {{role === item.value ? 'selected' : ''}}"
+              wx:for="{{roleOptions}}" wx:key="value"
+              bindtap="onSelectRole" data-role="{{item.value}}">
+          <text>{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <button class="btn-join" bindtap="onJoin" disabled="{{isJoining}}">
+    {{isJoining ? '加入中...' : '加入家庭'}}
+  </button>
+</view>

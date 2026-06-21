@@ -1,0 +1,102 @@
+<!--pages/detail/detail.wxml - 日程详情页-->
+<view class="container" wx:if="{{activity}}">
+  <!-- 顶部色条 -->
+  <view class="header" style="background-color: {{typeColor}};">
+    <view class="header-content">
+      <text class="activity-title">{{activity.title}}</text>
+      <text class="activity-type">{{typeName}}</text>
+    </view>
+  </view>
+
+  <!-- 关联小孩信息 -->
+  <view class="child-info card">
+    <view class="children-list" wx:if="{{children.length > 0}}">
+      <view class="child-tag" wx:for="{{children}}" wx:key="_id">
+        <view class="child-avatar-small" style="background-color: {{item.color}};">
+          {{item.name[0]}}
+        </view>
+        <text class="child-name-small">{{item.name}}</text>
+      </view>
+    </view>
+    <view class="no-children" wx:else>
+      <text class="no-children-text">未关联小孩</text>
+    </view>
+  </view>
+
+  <!-- 时间信息 -->
+  <view class="info-section card">
+    <view class="info-row">
+      <text class="info-icon">🕐</text>
+      <view class="info-content">
+        <text class="info-label">时间</text>
+        <text class="info-value">{{activity.startDate}} {{activity.startTime}} - {{activity.endTime}}</text>
+      </view>
+    </view>
+
+    <view class="info-row" wx:if="{{repeatText !== '不重复'}}">
+      <text class="info-icon">🔄</text>
+      <view class="info-content">
+        <text class="info-label">重复</text>
+        <text class="info-value">{{repeatText}}</text>
+      </view>
+    </view>
+
+    <view class="info-row" wx:if="{{activity.endDate && activity.repeatType !== 'none'}}">
+      <text class="info-icon">📅</text>
+      <view class="info-content">
+        <text class="info-label">结束日期</text>
+        <text class="info-value">{{activity.endDate}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 地点信息 -->
+  <view class="info-section card" wx:if="{{activity.location || activity.address}}">
+    <view class="info-row">
+      <text class="info-icon">📍</text>
+      <view class="info-content">
+        <text class="info-label">地点</text>
+        <text class="info-value">{{activity.location}}</text>
+        <text class="info-address" wx:if="{{activity.address}}">{{activity.address}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 接送安排 -->
+  <view class="info-section card" wx:if="{{assignees.length > 0}}">
+    <view class="section-title">接送安排</view>
+    <view class="assignee-list">
+      <view class="assignee-item" wx:for="{{assignees}}" wx:key="role">
+        <view class="assignee-avatar" style="background-color: {{item.role === 'father' ? '#4A90D9' : item.role === 'mother' ? '#E91E63' : item.role === 'grandfather_p' ? '#FF9800' : item.role === 'grandmother_p' ? '#FF5722' : item.role === 'grandfather_m' ? '#9C27B0' : item.role === 'grandmother_m' ? '#673AB7' : item.role === 'aunt' ? '#009688' : '#9E9E9E'}};">
+          {{item.roleLabel[0]}}
+        </view>
+        <view class="assignee-info">
+          <text class="assignee-name">{{item.name || item.roleLabel}}</text>
+          <text class="assignee-role">{{item.roleLabel}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 备注 -->
+  <view class="info-section card" wx:if="{{activity.notes}}">
+    <view class="section-title">备注</view>
+    <view class="notes-content">{{activity.notes}}</view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="action-buttons">
+    <button class="btn-edit" bindtap="onEdit">编辑</button>
+    <button class="btn-delete" bindtap="onDelete">删除</button>
+  </view>
+
+  <!-- 归档状态提示 -->
+  <view class="archived-tip" wx:if="{{activity.status === 'archived'}}">
+    此活动已归档
+  </view>
+</view>
+
+<!-- 加载状态 -->
+<view class="loading-container" wx:if="{{loading}}">
+  <text>加载中...</text>
+</view>

@@ -1,0 +1,88 @@
+<!--pages/family/family.wxml - 家庭成员管理页-->
+<view class="container">
+  <!-- 家庭信息 -->
+  <view class="family-info card" wx:if="{{hasFamily}}">
+    <view class="family-name">{{familyName}}</view>
+    <view class="family-code">
+      <text>邀请码：</text>
+      <text class="code">{{inviteCode}}</text>
+      <text class="copy-btn" bindtap="onCopyCode">复制</text>
+    </view>
+  </view>
+
+  <!-- 小孩列表 -->
+  <view class="section" wx:if="{{hasFamily}}">
+    <view class="section-header">
+      <text class="section-title">👦 小孩</text>
+      <text class="add-btn" bindtap="onAddChild">+ 添加</text>
+    </view>
+    <view class="member-list">
+      <view class="member-item" wx:for="{{children}}" wx:key="_id"
+            bindtap="onEditChild" data-id="{{item._id}}">
+        <image class="member-avatar-img" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill"/>
+        <view class="member-avatar" wx:else style="background-color: {{item.color}};">
+          {{item.name[0]}}
+        </view>
+        <view class="member-info">
+          <text class="member-name">{{item.name}}</text>
+          <text class="member-detail" wx:if="{{item.school}}">{{item.school}} {{item.grade}}</text>
+        </view>
+        <text class="member-arrow">›</text>
+      </view>
+      <view class="empty-tip" wx:if="{{children.length === 0}}">
+        暂无小孩信息，点击上方"+ 添加"按钮添加
+      </view>
+    </view>
+  </view>
+
+  <!-- 家长列表 -->
+  <view class="section" wx:if="{{hasFamily}}">
+    <view class="section-header">
+      <text class="section-title">👨👩 家长</text>
+    </view>
+    <view class="member-list">
+      <view class="member-item" wx:for="{{parents}}" wx:key="_id">
+        <view class="member-avatar" style="background-color: #4A90D9;">
+          {{item.name[0]}}
+        </view>
+        <view class="member-info">
+          <text class="member-name">{{item.name}}</text>
+          <text class="member-role">{{item.roleLabel}}</text>
+        </view>
+        <text class="member-badge" wx:if="{{item._id === creatorId}}">创建者</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 长辈列表 -->
+  <view class="section" wx:if="{{hasFamily}}">
+    <view class="section-header">
+      <text class="section-title">👴👵 长辈</text>
+    </view>
+    <view class="member-list">
+      <view class="member-item" wx:for="{{grandparents}}" wx:key="_id">
+        <view class="member-avatar" style="background-color: #FF9800;">
+          {{item.name[0]}}
+        </view>
+        <view class="member-info">
+          <text class="member-name">{{item.name}}</text>
+          <text class="member-role">{{item.roleLabel}}</text>
+        </view>
+      </view>
+      <view class="empty-tip" wx:if="{{grandparents.length === 0}}">
+        暂无长辈信息
+      </view>
+    </view>
+  </view>
+
+  <!-- 无家庭时的引导 -->
+  <view class="join-section" wx:if="{{!hasFamily}}">
+    <view class="no-family-tip">
+      <text class="no-family-icon">🏠</text>
+      <text class="no-family-text">您还未加入家庭</text>
+      <text class="no-family-desc">创建或加入家庭后即可开始使用</text>
+    </view>
+    <button class="btn-create" bindtap="onCreateFamily">创建家庭</button>
+    <button class="btn-join" bindtap="onJoinFamily">加入已有家庭</button>
+  </view>
+</view>

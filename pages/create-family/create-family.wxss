@@ -1,0 +1,368 @@
+/* pages/create-family/create-family.wxss - 创建家庭向导样式 */
+
+.wizard-container {
+  min-height: 100vh;
+  background-color: #F5F5F5;
+  padding: 20rpx;
+  padding-bottom: 60rpx;
+  box-sizing: border-box;
+}
+
+/* 步骤指示器 */
+.step-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30rpx 20rpx;
+  background-color: #FFFFFF;
+  border-radius: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.step-circle {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  background-color: #E0E0E0;
+  color: #FFFFFF;
+  font-size: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8rpx;
+  transition: all 0.3s;
+}
+
+.step-item.active .step-circle {
+  background-color: #4A90D9;
+}
+
+.step-text {
+  font-size: 22rpx;
+  color: #999999;
+}
+
+.step-item.active .step-text {
+  color: #4A90D9;
+  font-weight: bold;
+}
+
+.step-line {
+  width: 80rpx;
+  height: 4rpx;
+  background-color: #E0E0E0;
+  margin: 0 10rpx;
+  margin-bottom: 28rpx;
+  transition: all 0.3s;
+}
+
+.step-line.active {
+  background-color: #4A90D9;
+}
+
+/* 步骤内容 */
+.step-content {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateX(40rpx); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* 卡片区块 */
+.section-card {
+  background-color: #FFFFFF;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333333;
+  margin-bottom: 8rpx;
+}
+
+.section-desc {
+  font-size: 24rpx;
+  color: #999999;
+  margin-bottom: 24rpx;
+}
+
+/* Step 1: 家庭名称输入 */
+.family-name-input {
+  border: 2rpx solid #E0E0E0;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  font-size: 30rpx;
+  color: #333333;
+  width: 100%;
+  height: 88rpx;
+  box-sizing: border-box;
+}
+
+/* 小孩列表 */
+.child-list {
+  margin-bottom: 20rpx;
+}
+
+.child-card {
+  display: flex;
+  align-items: center;
+  background-color: #FFFFFF;
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 12rpx;
+}
+
+.child-avatar-small {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  color: #FFFFFF;
+  font-size: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.child-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.child-name {
+  font-size: 28rpx;
+  color: #333333;
+  font-weight: bold;
+}
+
+.child-detail {
+  font-size: 22rpx;
+  color: #999999;
+  margin-top: 4rpx;
+}
+
+.remove-btn {
+  font-size: 28rpx;
+  color: #CCCCCC;
+  padding: 10rpx;
+}
+
+/* 头像上传 */
+.avatar-upload {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+  margin-bottom: 12rpx;
+}
+
+.avatar-preview {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.avatar-placeholder {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  color: #FFFFFF;
+  font-size: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.avatar-upload-text {
+  font-size: 26rpx;
+  color: #4A90D9;
+}
+
+/* 表单字段 */
+.form-field {
+  margin-bottom: 20rpx;
+}
+
+.field-label {
+  font-size: 26rpx;
+  color: #666666;
+  margin-bottom: 8rpx;
+  display: block;
+}
+
+.required {
+  color: #F44336;
+}
+
+.field-input {
+  border: 2rpx solid #E0E0E0;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  font-size: 28rpx;
+  color: #333333;
+  width: 100%;
+  height: 80rpx;
+  box-sizing: border-box;
+}
+
+/* 颜色选择 */
+.color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-top: 12rpx;
+}
+
+.color-option {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid transparent;
+  transition: all 0.2s;
+}
+
+.color-option.selected {
+  border-color: #333333;
+  transform: scale(1.1);
+}
+
+.check-mark {
+  color: #FFFFFF;
+  font-size: 28rpx;
+  font-weight: bold;
+}
+
+/* 按钮 */
+.btn-add-child {
+  background-color: #F0F7FF;
+  color: #4A90D9;
+  border: 2rpx solid #4A90D9;
+  border-radius: 12rpx;
+  padding: 20rpx 0;
+  font-size: 28rpx;
+  width: 100%;
+  margin-top: 16rpx;
+}
+
+.btn-add-child::after {
+  border: none;
+}
+
+.btn-next {
+  background-color: #4A90D9;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 12rpx;
+  padding: 28rpx 0;
+  font-size: 32rpx;
+  width: 100%;
+  margin-top: 24rpx;
+}
+
+.btn-next::after {
+  border: none;
+}
+
+.btn-next[disabled] {
+  background-color: #B0C4DE;
+  color: #FFFFFF;
+}
+
+.btn-complete {
+  margin-top: 32rpx;
+  font-weight: bold;
+}
+
+/* 邀请码展示 */
+.invite-code-section {
+  margin-top: 20rpx;
+}
+
+.invite-label {
+  font-size: 26rpx;
+  color: #999999;
+  display: block;
+  margin-bottom: 12rpx;
+}
+
+.invite-code-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #F8F8F8;
+  border-radius: 16rpx;
+  padding: 32rpx 24rpx;
+}
+
+.invite-code-text {
+  font-size: 48rpx;
+  font-weight: bold;
+  color: #4A90D9;
+  letter-spacing: 16rpx;
+  flex: 1;
+  text-align: center;
+}
+
+.copy-btn {
+  font-size: 26rpx;
+  color: #4A90D9;
+  padding: 12rpx 24rpx;
+  border: 2rpx solid #4A90D9;
+  border-radius: 8rpx;
+  flex-shrink: 0;
+}
+
+/* 二维码 */
+.qr-section {
+  margin-top: 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.qr-code {
+  width: 300rpx;
+  height: 300rpx;
+  margin: 16rpx 0;
+}
+
+.qr-tip {
+  font-size: 22rpx;
+  color: #999999;
+  margin-top: 8rpx;
+}
+
+.no-qr-tip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 24rpx;
+  padding: 24rpx;
+  background-color: #FFF8E1;
+  border-radius: 12rpx;
+}
+
+.no-qr-tip text {
+  font-size: 24rpx;
+  color: #F57C00;
+  line-height: 1.8;
+}

@@ -1,0 +1,78 @@
+// cloudfunctions/deleteActivity/index.js
+const cloud = require('wx-server-sdk');
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const db = cloud.database();
+
+const MANAGER_ROLES = ['parent', 'father', 'mother'];
+
+function canManage(role) {
+  return MANAGER_ROLES.includes(role);
+}
+
+exports.main = async (event, context) => {
+  try {
+    // 安全校验
+    const { familyId, familyToken, memberId } = event;
+    if (!familyId || !familyToken || !memberId) {
+      return { code: -1, msg: '缺少授权信息' };
+    }
+
+    const familyRes = await db.collection('families')
+      .where({ _id: familyId, familyToken })
+      .get();
+    if (familyRes.data.length === 0) {
+      return { code: -1, msg: '无权访问该家庭数据' };
+    }
+
+    // 校验 memberId 归属此家庭，获取角色
+    let userId = memberId;
+    let userRole = '';
+    try {
+      const memberRes = await db.collection('family_members').doc(memberId).get();
+      if (memberRes.data.familyId !== familyId) {
+        return { code: -1, msg: '成员身份异常' };
+      }
+      userRole = memberRes.data.role || '';
+    } catch (e) {
+      return { code: -1, msg: '成员不存在' };
+    }
+
+    const { id } = event;
+
+    // 获取原活动（doc().get() 返回 { data: <对象> }）
+    let activity;
+    try {
+      const activityRes = await db.collection('activities')
+        .doc(id)
+        .get();
+      activity = activityRes.data;
+    } catch (err) {
+      return { code: -1, msg: '活动不存在' };
+    }
+
+    // 检查权限
+    if (activity.createdBy !== userId && !canManage(userRole)) {
+      return { code: -1, msg: '无权限' };
+    }
+
+    // 重复活动在库中只是“一条带重复规则的记录”（实例由前端展开），
+    // 因此无论 mode 是 single 还是 all，都只需按 doc(id) 删除这一条。
+    // 旧实现用 title/createdBy/startDate 做 where 批量删除，会误删同名同开始日的其它活动。
+    await db.collection('activities')
+      .doc(id)
+      .remove();
+
+    return {
+      code: 0,
+      msg: 'success'
+    };
+
+  } catch (err) {
+    console.error('deleteActivity error:', err);
+    return {
+      code: -1,
+      msg: '服务器错误',
+      error: err.message
+    };
+  }
+};
