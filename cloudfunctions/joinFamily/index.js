@@ -33,22 +33,27 @@ exports.main = async (event, context) => {
       return { code: -1, msg: '您已加入家庭，请先退出' };
     }
 
-    // 添加家庭成员
+    // 添加家庭成员记录（status: pending 需管理员审核通过后才能操作）
     await db.collection('family_members').add({
-      familyId: family._id,
-      openId: openId,
-      name: event.name || '新成员',
-      role: event.role || 'parent',
-      avatar: '',
-      phone: '',
-      notifyEnabled: true,
-      createdAt: db.serverDate(),
-      updatedAt: db.serverDate()
+      data: {
+        familyId: family._id,
+        openId: openId,
+        name: event.name || '新成员',
+        role: event.role || 'parent',
+        isAdmin: false,
+        avatar: '',
+        phone: '',
+        status: 'pending',
+        message: event.message || '',
+        notifyEnabled: true,
+        createdAt: db.serverDate(),
+        updatedAt: db.serverDate()
+      }
     });
 
     return {
       code: 0,
-      msg: '加入成功',
+      msg: '申请已提交，等待管理员审核',
       data: {
         familyId: family._id,
         familyToken: family.familyToken || ''
@@ -60,7 +65,6 @@ exports.main = async (event, context) => {
     return {
       code: -1,
       msg: '服务器错误',
-      error: err.message
     };
   }
 };

@@ -1,0 +1,9 @@
+{
+  "name": "approveMember",
+  "version": "1.0.0",
+  "description": "审核家庭成员加入申请",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

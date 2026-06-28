@@ -1,88 +1,127 @@
-<!--pages/family/family.wxml - 家庭成员管理页-->
-<view class="container">
-  <!-- 家庭信息 -->
-  <view class="family-info card" wx:if="{{hasFamily}}">
-    <view class="family-name">{{familyName}}</view>
-    <view class="family-code">
-      <text>邀请码：</text>
-      <text class="code">{{inviteCode}}</text>
-      <text class="copy-btn" bindtap="onCopyCode">复制</text>
+<!-- pages/family/family.wxml -->
+<view class="page-wrap">
+  <view class="top-bar">
+    <view>
+      <view class="title-sub">{{family.name}}</view>
+      <view class="page-title">家庭成员</view>
     </view>
   </view>
 
-  <!-- 小孩列表 -->
-  <view class="section" wx:if="{{hasFamily}}">
-    <view class="section-header">
-      <text class="section-title">👦 小孩</text>
-      <text class="add-btn" bindtap="onAddChild">+ 添加</text>
-    </view>
-    <view class="member-list">
-      <view class="member-item" wx:for="{{children}}" wx:key="_id"
-            bindtap="onEditChild" data-id="{{item._id}}">
-        <image class="member-avatar-img" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill"/>
-        <view class="member-avatar" wx:else style="background-color: {{item.color}};">
-          {{item.name[0]}}
-        </view>
-        <view class="member-info">
-          <text class="member-name">{{item.name}}</text>
-          <text class="member-detail" wx:if="{{item.school}}">{{item.school}} {{item.grade}}</text>
-        </view>
-        <text class="member-arrow">›</text>
+  <!-- 家庭概览卡 -->
+  <view class="family-overview" wx:if="{{family}}">
+    <view class="overview-head">
+      <view>
+        <view class="overview-label">家庭邀请码</view>
+        <view class="overview-code">{{family.inviteCode}}</view>
       </view>
-      <view class="empty-tip" wx:if="{{children.length === 0}}">
-        暂无小孩信息，点击上方"+ 添加"按钮添加
+      <view class="btn btn-sm overview-copy" bindtap="onCopyCode">复制</view>
+    </view>
+    <view class="overview-stats">
+      <view class="stat">
+        <view class="stat-num">{{stats.memberCount}}</view>
+        <view class="stat-label">成员</view>
+      </view>
+      <view class="stat">
+        <view class="stat-num">{{stats.childCount}}</view>
+        <view class="stat-label">孩子</view>
+      </view>
+      <view class="stat">
+        <view class="stat-num">{{stats.weekActivityCount}}</view>
+        <view class="stat-label">本周活动</view>
+      </view>
+      <view class="stat" wx:if="{{pendingApprovals.length > 0}}">
+        <view class="stat-num pending">{{pendingApprovals.length}}</view>
+        <view class="stat-label">待审核</view>
       </view>
     </view>
+  </view>
+
+  <!-- 待审核入口 -->
+  <view class="approval-entry" wx:if="{{pendingApprovals.length > 0}}" bindtap="onApproval">
+    <view class="ae-icon">⏳</view>
+    <view class="ae-info">
+      <view class="ae-title">{{pendingApprovals.length}} 位申请加入待审核</view>
+      <view class="ae-names">{{pendingApprovals[0].name}}{{pendingApprovals.length > 1 ? ' 等' : ''}}</view>
+    </view>
+    <view class="ae-arrow">›</view>
   </view>
 
   <!-- 家长列表 -->
-  <view class="section" wx:if="{{hasFamily}}">
-    <view class="section-header">
-      <text class="section-title">👨👩 家长</text>
-    </view>
-    <view class="member-list">
-      <view class="member-item" wx:for="{{parents}}" wx:key="_id">
-        <view class="member-avatar" style="background-color: #4A90D9;">
-          {{item.name[0]}}
+  <view class="section-head">
+    <view class="section-title section-title-inline">家长 · {{stats.memberCount}} 人</view>
+    <view class="section-action-btn" bindtap="onInvite">+ 邀请</view>
+  </view>
+  <view class="member-list">
+    <view class="member-row" wx:for="{{members}}" wx:key="_id" bindtap="onMemberTap" data-id="{{item._id}}">
+      <image class="member-avatar member-avatar-image" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
+      <view class="member-avatar" wx:else style="background: {{item.color || '#999'}};">{{item.shortName}}</view>
+      <view class="member-info">
+        <view class="mi-name">
+          {{item.name}}
+          <view class="role-badge {{item.isAdmin ? 'admin' : ''}}">{{item.isAdmin ? '管理员' : '普通成员'}}</view>
         </view>
-        <view class="member-info">
-          <text class="member-name">{{item.name}}</text>
-          <text class="member-role">{{item.roleLabel}}</text>
-        </view>
-        <text class="member-badge" wx:if="{{item._id === creatorId}}">创建者</text>
+        <view class="mi-role">{{item.roleLabel}} · 加入于 {{item.joinDate}}</view>
       </view>
+      <view class="mi-arrow">›</view>
     </view>
   </view>
 
-  <!-- 长辈列表 -->
-  <view class="section" wx:if="{{hasFamily}}">
-    <view class="section-header">
-      <text class="section-title">👴👵 长辈</text>
-    </view>
-    <view class="member-list">
-      <view class="member-item" wx:for="{{grandparents}}" wx:key="_id">
-        <view class="member-avatar" style="background-color: #FF9800;">
-          {{item.name[0]}}
-        </view>
-        <view class="member-info">
-          <text class="member-name">{{item.name}}</text>
-          <text class="member-role">{{item.roleLabel}}</text>
-        </view>
-      </view>
-      <view class="empty-tip" wx:if="{{grandparents.length === 0}}">
-        暂无长辈信息
+  <!-- 孩子列表 -->
+  <view class="section-head">
+    <view class="section-title section-title-inline">孩子 · {{stats.childCount}} 人</view>
+    <view class="section-action-btn" bindtap="onToggleChildForm">{{showChildForm ? '收起' : '+ 添加'}}</view>
+  </view>
+  <view class="family-child-grid" wx:if="{{children.length > 0}}">
+    <view class="family-child-card" wx:for="{{children}}" wx:key="_id" bindtap="onChildTap" data-id="{{item._id}}">
+      <image class="family-child-avatar family-child-avatar-image" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
+      <view class="family-child-avatar" wx:else style="background: {{item.color}};">{{item.shortName}}</view>
+      <view class="family-child-info">
+        <view class="family-child-name">{{item.name}}</view>
+        <view class="family-child-meta">{{item.school || '未填写学校'}} · {{item.grade || '未填写年级'}}</view>
       </view>
     </view>
   </view>
+  <view class="empty-child-note" wx:else>还没有孩子信息，先添加一个孩子</view>
 
-  <!-- 无家庭时的引导 -->
-  <view class="join-section" wx:if="{{!hasFamily}}">
-    <view class="no-family-tip">
-      <text class="no-family-icon">🏠</text>
-      <text class="no-family-text">您还未加入家庭</text>
-      <text class="no-family-desc">创建或加入家庭后即可开始使用</text>
+  <view class="inline-child-form" wx:if="{{showChildForm}}">
+    <view class="child-form-field">
+      <view class="child-field-label">孩子姓名</view>
+      <input class="child-field-input" cursor-color="#FF7A5C"
+             placeholder="输入孩子小名" placeholder-style="color:#9C948B;"
+             value="{{newChild.name}}" bindinput="onInputChildName"
+             maxlength="20" adjust-position="{{true}}"/>
     </view>
-    <button class="btn-create" bindtap="onCreateFamily">创建家庭</button>
-    <button class="btn-join" bindtap="onJoinFamily">加入已有家庭</button>
+
+    <view class="child-field-row">
+      <view class="child-form-field">
+        <view class="child-field-label">学校</view>
+        <input class="child-field-input" cursor-color="#FF7A5C"
+               placeholder="选填" placeholder-style="color:#9C948B;"
+               value="{{newChild.school}}" bindinput="onInputChildSchool"
+               maxlength="30" adjust-position="{{true}}"/>
+      </view>
+      <view class="child-form-field">
+        <view class="child-field-label">年级</view>
+        <input class="child-field-input" cursor-color="#FF7A5C"
+               placeholder="选填" placeholder-style="color:#9C948B;"
+               value="{{newChild.grade}}" bindinput="onInputChildGrade"
+               maxlength="20" adjust-position="{{true}}"/>
+      </view>
+    </view>
+
+    <view class="child-form-field">
+      <view class="child-field-label">标识颜色</view>
+      <view class="child-color-options">
+        <view class="child-color-swatch {{newChild.color === item ? 'selected' : ''}}"
+              wx:for="{{colorOptions}}" wx:key="*this"
+              bindtap="onSelectChildColor" data-color="{{item}}">
+          <view class="child-color-inner" style="background: {{item}};"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="btn-add-child-inline {{isSavingChild ? 'disabled' : ''}}" bindtap="onAddChild">
+      {{isSavingChild ? '添加中...' : '+ 添加到列表'}}
+    </view>
   </view>
 </view>

@@ -13,7 +13,7 @@
   <view class="form-section">
     <view class="form-row">
       <text class="form-label">姓名/昵称</text>
-      <input class="form-input" placeholder="请输入小孩姓名或昵称"
+      <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入小孩姓名或昵称"
              placeholder-style="color:#999999;"
              value="{{form.name}}" bindinput="onInputName"
              adjust-position="{{true}}"/>
@@ -23,7 +23,7 @@
   <view class="form-section">
     <view class="form-row">
       <text class="form-label">学校名称</text>
-      <input class="form-input" placeholder="请输入学校名称（可选）"
+      <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入学校名称（可选）"
              placeholder-style="color:#999999;"
              value="{{form.school}}" bindinput="onInputSchool"
              adjust-position="{{true}}"/>
@@ -33,7 +33,7 @@
   <view class="form-section">
     <view class="form-row">
       <text class="form-label">年级</text>
-      <input class="form-input" placeholder="请输入年级（可选）"
+      <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入年级（可选）"
              placeholder-style="color:#999999;"
              value="{{form.grade}}" bindinput="onInputGrade"
              adjust-position="{{true}}"/>
@@ -57,7 +57,7 @@
   <view class="form-section">
     <view class="form-row">
       <text class="form-label">备注</text>
-      <textarea class="form-textarea" placeholder="添加备注（可选）"
+      <textarea class="form-textarea" cursor-color="#FF7A5C" placeholder="添加备注（可选）"
                 placeholder-style="color:#999999;"
                 value="{{form.notes}}" bindinput="onInputNotes"
                 maxlength="200" auto-height adjust-position="{{true}}"></textarea>

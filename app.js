@@ -26,7 +26,7 @@ App({
         this.globalData.userInfo = data.user;
         this.globalData.familyId = data.familyId;
         this.globalData.familyToken = data.familyToken || '';
-        this.globalData.isNewUser = data.isNewUser;
+        this.globalData.isNewUser = data.isNewUser || !data.familyId;
         // 缓存 openId
         if (data.openId) {
           this.globalData.openId = data.openId;
@@ -41,9 +41,18 @@ App({
           // 已有家庭，后台自动归档过期活动（不阻塞初始化流程）
           this.archiveExpiredActivities();
         }
+      } else {
+        this.globalData.userInfo = null;
+        this.globalData.familyId = null;
+        this.globalData.familyToken = '';
+        this.globalData.isNewUser = true;
       }
     } catch (err) {
       console.error('初始化用户失败:', err);
+      this.globalData.userInfo = null;
+      this.globalData.familyId = null;
+      this.globalData.familyToken = '';
+      this.globalData.isNewUser = true;
     }
   },
 
@@ -119,7 +128,7 @@ App({
     familyId: null,
     familyToken: '',
     openId: null,
-    isNewUser: false,
+    isNewUser: true,
     initPromise: null
   }
 });

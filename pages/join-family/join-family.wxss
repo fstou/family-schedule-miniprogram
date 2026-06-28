@@ -1,108 +1,125 @@
-/* pages/join-family/join-family.wxss - 加入家庭页样式 */
+/* pages/join-family/join-family.wxss */
+.page-wrap { padding: 0 40rpx 220rpx; }
 
-.join-container {
-  min-height: 100vh;
-  background-color: #F5F5F5;
-  padding: 20rpx;
-  padding-bottom: 60rpx;
-  box-sizing: border-box;
-}
-
-.section-card {
-  background-color: #FFFFFF;
-  border-radius: 16rpx;
-  padding: 32rpx;
-  margin-bottom: 24rpx;
-}
-
-.section-title {
-  font-size: 36rpx;
-  font-weight: bold;
-  color: #333333;
-  margin-bottom: 8rpx;
-}
-
-.section-desc {
-  font-size: 24rpx;
-  color: #999999;
-  margin-bottom: 28rpx;
-}
-
-/* 表单字段 */
-.form-field {
-  margin-bottom: 28rpx;
-}
-
-.field-label {
-  font-size: 26rpx;
-  color: #666666;
-  margin-bottom: 10rpx;
-  display: block;
-}
-
-.required {
-  color: #F44336;
-}
-
-.field-input {
-  border: 2rpx solid #E0E0E0;
-  border-radius: 12rpx;
-  padding: 16rpx 20rpx;
-  font-size: 28rpx;
-  color: #333333;
-  width: 100%;
-  height: 80rpx;
-  box-sizing: border-box;
-}
-
-.code-input {
-  letter-spacing: 12rpx;
-  font-weight: bold;
+.invite-hero {
   text-align: center;
-  font-size: 36rpx;
+  margin-bottom: 16rpx;
 }
 
-/* 角色选择 */
-.role-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
+.hero-icon { font-size: 84rpx; }
+
+.hero-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  margin-top: 16rpx;
+}
+
+.hero-sub {
+  font-size: 24rpx;
+  color: var(--text-light);
   margin-top: 8rpx;
 }
 
-.role-option {
-  padding: 14rpx 28rpx;
-  border: 2rpx solid #E0E0E0;
-  border-radius: 32rpx;
+.qr-card {
+  background: #fff;
+  border-radius: var(--r-xl);
+  padding: 40rpx;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  margin: 24rpx 0;
+}
+
+.qr-img {
+  width: 360rpx;
+  height: 360rpx;
+  margin: 0 auto 24rpx;
+  display: block;
+}
+
+.qr-placeholder {
+  width: 360rpx;
+  height: 360rpx;
+  margin: 0 auto 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-soft);
+  border-radius: var(--r-md);
+  color: var(--text-light);
+  font-size: 24rpx;
+}
+
+.qr-tip {
+  font-size: 22rpx;
+  color: var(--text-light);
+}
+
+.invite-code-box {
+  background: var(--bg-soft);
+  border-radius: var(--r-md);
+  padding: 24rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20rpx;
+}
+
+.code-label {
+  font-size: 22rpx;
+  color: var(--text-light);
+}
+
+.code {
+  font-size: 44rpx;
+  font-weight: 800;
+  letter-spacing: 8rpx;
+  color: var(--primary-deep);
+  font-family: 'SF Mono', Menlo, monospace;
+  margin-top: 4rpx;
+}
+
+.action-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.tip-card {
+  background: var(--mint-soft);
+  display: flex;
+  gap: 16rpx;
+  align-items: flex-start;
+}
+
+.tip-icon { font-size: 36rpx; }
+
+.tip-title {
   font-size: 26rpx;
-  color: #666666;
-  background-color: #FFFFFF;
-  transition: all 0.2s;
+  font-weight: 700;
+  color: var(--mint-deep);
+  margin-bottom: 8rpx;
 }
 
-.role-option.selected {
-  border-color: #4A90D9;
-  color: #4A90D9;
-  background-color: #F0F7FF;
+.tip-desc {
+  font-size: 22rpx;
+  color: var(--text-mid);
+  line-height: 1.6;
 }
 
-/* 加入按钮 */
-.btn-join {
-  background-color: #4A90D9;
-  color: #FFFFFF;
-  border: none;
-  border-radius: 12rpx;
-  padding: 28rpx 0;
-  font-size: 32rpx;
-  width: 100%;
-  margin-top: 24rpx;
+.notice-card {
+  background: #FFF3D6;
+  border-radius: var(--r-md);
+  padding: 20rpx;
+  margin-bottom: 24rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
 }
 
-.btn-join::after {
-  border: none;
-}
+.notice-icon { font-size: 32rpx; }
 
-.btn-join[disabled] {
-  background-color: #B0C4DE;
-  color: #FFFFFF;
+.notice-text {
+  font-size: 24rpx;
+  color: #B07A0A;
+  line-height: 1.4;
 }

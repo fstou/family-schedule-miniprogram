@@ -7,8 +7,8 @@ const _ = db.command;
 exports.main = async (event, context) => {
   try {
     // 安全校验
-    const { familyId, familyToken, memberId } = event;
-    if (!familyId || !familyToken || !memberId) {
+    const { familyId, familyToken } = event;
+    if (!familyId || !familyToken) {
       return { code: -1, msg: '缺少授权信息' };
     }
 
@@ -19,16 +19,16 @@ exports.main = async (event, context) => {
       return { code: -1, msg: '无权访问该家庭数据' };
     }
 
-    // 校验 memberId 归属此家庭
-    let createdBy = memberId;
-    try {
-      const memberRes = await db.collection('family_members').doc(memberId).get();
-      if (memberRes.data.familyId !== familyId) {
-        return { code: -1, msg: '成员身份异常' };
-      }
-    } catch (e) {
-      return { code: -1, msg: '成员不存在' };
+    // 通过 openId 确定调用者身份，而非信任客户端传入的 memberId
+    const wxContext = cloud.getWXContext();
+    const openId = wxContext.OPENID;
+    const callerRes = await db.collection('family_members')
+      .where({ familyId, openId })
+      .get();
+    if (callerRes.data.length === 0) {
+      return { code: -1, msg: '成员不存在或无权操作' };
     }
+    const createdBy = callerRes.data[0]._id;
 
     // 兼容旧字段 childId → childIds
     let childIds = event.childIds || [];
@@ -43,7 +43,8 @@ exports.main = async (event, context) => {
     if (!event.title || !event.title.trim()) {
       return { code: -1, msg: '请输入活动名称' };
     }
-    if (!event.startDate) {
+    const startDate = event.startDate || (event.selectedDates && event.selectedDates[0]) || '';
+    if (!startDate) {
       return { code: -1, msg: '请选择开始日期' };
     }
     if (!event.startTime || !event.endTime) {
@@ -75,17 +76,40 @@ exports.main = async (event, context) => {
       title: event.title,
       type: event.type || 'class',
       typeName: event.typeName || '',
-      location: event.location || '',
+      // v2 新增：机构与老师信息
+      institution: event.institution || '',
       address: event.address || '',
-      startDate: event.startDate,
+      locationName: event.locationName || event.institution || '',
+      latitude: event.latitude || null,
+      longitude: event.longitude || null,
+      teacherName: event.teacherName || '',
+      teacherPhone: event.teacherPhone || '',
+      note: event.note || event.notes || '',     // 兼容旧字段
+      // v2 新增：活动总次数（用于进度统计）
+      totalSessions: event.totalSessions || null,
+      completedSessions: 0,
+      leaveSessions: 0,
+      // 日期与时间
+      startDate,
       endDate: event.endDate || null,
       startTime: event.startTime,
       endTime: event.endTime,
+      // v2 新增：多日期选择
+      selectedDates: event.selectedDates || [],
+      repeatBaseDates: event.repeatBaseDates || [],
       repeatType: event.repeatType || 'none',
       repeatDays: event.repeatDays || [],
-      assigneeIds: event.assigneeIds || [],       // 兼容旧字段
-      assigneeRoles: event.assigneeRoles || [],    // 新字段：角色列表
-      notes: event.notes || '',
+      // v2 新增：分开接送
+      sameDropoffPickup: event.sameDropoffPickup !== false,
+      sameEveryTime: event.sameEveryTime !== false,
+      dropoffMemberId: event.dropoffMemberId || event.unifiedMemberId || '',
+      pickupMemberId: event.pickupMemberId || event.unifiedMemberId || '',
+      unifiedMemberId: event.unifiedMemberId || '',
+      // 兼容旧字段
+      assigneeIds: event.assigneeIds || [],
+      assigneeRoles: event.assigneeRoles || [],
+      // 其他
+      location: event.location || '',
       notifyMinutes: event.notifyMinutes || 0,
       status: 'active',
       createdBy: createdBy || '',
@@ -93,7 +117,9 @@ exports.main = async (event, context) => {
       updatedAt: db.serverDate()
     };
 
-    const res = await db.collection('activities').add(activity);
+    const res = await db.collection('activities').add({
+      data: activity
+    });
 
     // 发送通知给接送人
     if (activity.assigneeRoles && activity.assigneeRoles.length > 0) {
@@ -111,7 +137,6 @@ exports.main = async (event, context) => {
     return {
       code: -1,
       msg: '服务器错误',
-      error: err.message
     };
   }
 };

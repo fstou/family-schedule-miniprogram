@@ -47,7 +47,9 @@ exports.main = async (event, context) => {
       updatedAt: db.serverDate()
     };
 
-    const res = await db.collection('children').add(child);
+    const res = await db.collection('children').add({
+      data: child
+    });
 
     return {
       code: 0,
@@ -60,7 +62,6 @@ exports.main = async (event, context) => {
     return {
       code: -1,
       msg: '服务器错误',
-      error: err.message
     };
   }
 };

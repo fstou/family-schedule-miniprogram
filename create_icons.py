@@ -1,123 +1,205 @@
-import struct
-import zlib
-import os
+from pathlib import Path
 
-def create_png(width, height, pixels):
-    """创建 PNG 文件（纯 Python 实现）"""
-    def chunk(chunk_type, data):
-        c = chunk_type + data
-        crc = struct.pack('>I', zlib.crc32(c) & 0xffffffff)
-        return struct.pack('>I', len(data)) + c + crc
-    
-    # PNG 签名
-    signature = b'\x89PNG\r\n\x1a\n'
-    
-    # IHDR chunk
-    ihdr_data = struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0)
-    ihdr = chunk(b'IHDR', ihdr_data)
-    
-    # IDAT chunk
-    raw_data = b''
-    for y in range(height):
-        raw_data += b'\x00'  # 过滤器字节
-        for x in range(width):
-            idx = (y * width + x) * 4
-            raw_data += bytes(pixels[idx:idx+4])
-    
-    compressed = zlib.compress(raw_data)
-    idat = chunk(b'IDAT', compressed)
-    
-    # IEND chunk
-    iend = chunk(b'IEND', b'')
-    
-    return signature + ihdr + idat + iend
+from PIL import Image, ImageDraw, ImageFont
 
-def create_icon(filename, r, g, b, shape='circle'):
-    """创建简单的图标"""
-    size = 81  # 微信推荐 81x81 像素
-    pixels = [0] * (size * size * 4)
-    
-    center = size // 2
-    radius = size // 3
-    
-    for y in range(size):
-        for x in range(size):
-            idx = (y * size + x) * 4
-            
-            if shape == 'circle':
-                # 圆形
-                dist = ((x - center) ** 2 + (y - center) ** 2) ** 0.5
-                if dist <= radius:
-                    pixels[idx] = r
-                    pixels[idx + 1] = g
-                    pixels[idx + 2] = b
-                    pixels[idx + 3] = 255
-                else:
-                    pixels[idx + 3] = 0  # 透明
-            
-            elif shape == 'square':
-                # 方形（带圆角效果）
-                margin = size // 4
-                if margin <= x < size - margin and margin <= y < size - margin:
-                    pixels[idx] = r
-                    pixels[idx + 1] = g
-                    pixels[idx + 2] = b
-                    pixels[idx + 3] = 255
-                else:
-                    pixels[idx + 3] = 0
-            
-            elif shape == 'house':
-                # 房屋形状（家庭图标）
-                # 屋顶（三角形）
-                roof_top = size // 4
-                roof_bottom = size * 2 // 3
-                if roof_top <= y <= roof_bottom:
-                    progress = (y - roof_top) / (roof_bottom - roof_top)
-                    half_width = int(progress * (size // 3))
-                    if center - half_width <= x <= center + half_width:
-                        pixels[idx] = r
-                        pixels[idx + 1] = g
-                        pixels[idx + 2] = b
-                        pixels[idx + 3] = 255
-                
-                # 房体（矩形）
-                body_top = size * 2 // 3
-                body_bottom = size * 3 // 4
-                if body_top <= y <= body_bottom:
-                    if center - size // 3 <= x <= center + size // 3:
-                        pixels[idx] = r
-                        pixels[idx + 1] = g
-                        pixels[idx + 2] = b
-                        pixels[idx + 3] = 255
-                else:
-                    pixels[idx + 3] = 0
-            else:
-                pixels[idx + 3] = 0
-    
-    png_data = create_png(size, size, pixels)
-    with open(filename, 'wb') as f:
-        f.write(png_data)
-    print(f"已创建: {filename}")
 
-# 获取脚本所在目录
-script_dir = os.path.dirname(os.path.abspath(__file__))
-images_dir = os.path.join(script_dir, 'images')
+SIZE = 81
+SCALE = 4
+CANVAS = SIZE * SCALE
 
-# 确保 images 目录存在
-os.makedirs(images_dir, exist_ok=True)
+INACTIVE = "#A89E92"
+ACTIVE = "#FF7A5C"
+ACTIVE_DEEP = "#E85A3C"
+ACTIVE_SOFT = "#FFF5F0"
+TEXT = "#6B635A"
 
-# 创建图标
-# 日程图标（日历形状）- 蓝色系
-create_icon(os.path.join(images_dir, 'schedule.png'), 153, 153, 153, 'square')  # 灰色（未选中）
-create_icon(os.path.join(images_dir, 'schedule-active.png'), 26, 115, 232, 'square')  # 蓝色（选中）
 
-# 家庭图标（房屋形状）- 绿色系
-create_icon(os.path.join(images_dir, 'family.png'), 153, 153, 153, 'house')  # 灰色（未选中）
-create_icon(os.path.join(images_dir, 'family-active.png'), 7, 193, 96, 'house')  # 绿色（选中）
+def s(value):
+    return int(round(value * SCALE))
 
-# 我的图标（圆形）- 紫色系
-create_icon(os.path.join(images_dir, 'profile.png'), 153, 153, 153, 'circle')  # 灰色（未选中）
-create_icon(os.path.join(images_dir, 'profile-active.png'), 132, 13, 195, 'circle')  # 紫色（选中）
 
-print("\n所有图标创建完成！")
-print(f"图标位置: {images_dir}")
+def rgba(hex_color, alpha=255):
+    hex_color = hex_color.lstrip("#")
+    return tuple(int(hex_color[i:i + 2], 16) for i in (0, 2, 4)) + (alpha,)
+
+
+def new_icon():
+    return Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+
+
+def save_icon(image, path):
+    image = image.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    image.save(path)
+
+
+def draw_calendar(active=False):
+    color = ACTIVE if active else INACTIVE
+    deep = ACTIVE_DEEP if active else INACTIVE
+    image = new_icon()
+    draw = ImageDraw.Draw(image)
+
+    if active:
+        draw.rounded_rectangle(
+            [s(14), s(14), s(67), s(70)],
+            radius=s(14),
+            fill=rgba(ACTIVE_SOFT, 235),
+        )
+
+    # Calendar card
+    draw.rounded_rectangle(
+        [s(17), s(18), s(64), s(66)],
+        radius=s(8),
+        outline=rgba(color),
+        width=s(4),
+    )
+    draw.line([s(18), s(31), s(63), s(31)], fill=rgba(color), width=s(4))
+
+    # Binding rings
+    for x in (29, 52):
+        draw.line([s(x), s(12), s(x), s(23)], fill=rgba(deep), width=s(4))
+        draw.rounded_rectangle([s(x - 5), s(18), s(x + 5), s(24)], radius=s(3), fill=rgba(ACTIVE_SOFT if active else "#FFFFFF", 0))
+
+    # Event rows: a dot and a short line, readable at tab size.
+    rows = [(42, 28), (52, 44)]
+    for y, x2 in rows:
+        dot_color = deep if active else color
+        draw.ellipse([s(26), s(y - 3), s(32), s(y + 3)], fill=rgba(dot_color))
+        draw.rounded_rectangle([s(37), s(y - 2), s(x2 + 16), s(y + 2)], radius=s(2), fill=rgba(color))
+
+    return image
+
+
+def draw_heart(draw, cx, cy, color):
+    # Tiny heart built from two circles and a lower diamond.
+    draw.ellipse([s(cx - 6), s(cy - 5), s(cx), s(cy + 1)], fill=rgba(color))
+    draw.ellipse([s(cx), s(cy - 5), s(cx + 6), s(cy + 1)], fill=rgba(color))
+    draw.polygon(
+        [(s(cx - 6), s(cy - 1)), (s(cx + 6), s(cy - 1)), (s(cx), s(cy + 8))],
+        fill=rgba(color),
+    )
+
+
+def draw_family(active=False):
+    color = ACTIVE if active else INACTIVE
+    deep = ACTIVE_DEEP if active else INACTIVE
+    image = new_icon()
+    draw = ImageDraw.Draw(image)
+
+    if active:
+        draw.rounded_rectangle(
+            [s(15), s(22), s(66), s(68)],
+            radius=s(16),
+            fill=rgba(ACTIVE_SOFT, 235),
+        )
+
+    # Roof with soft rounded stroke.
+    draw.line(
+        [s(15), s(39), s(40.5), s(17), s(66), s(39)],
+        fill=rgba(color),
+        width=s(5),
+        joint="curve",
+    )
+
+    # House body
+    draw.rounded_rectangle(
+        [s(22), s(36), s(59), s(67)],
+        radius=s(7),
+        outline=rgba(color),
+        width=s(4),
+    )
+
+    # Door and family window/heart.
+    draw.rounded_rectangle(
+        [s(33), s(49), s(42), s(67)],
+        radius=s(4),
+        outline=rgba(color),
+        width=s(3),
+    )
+    draw.rounded_rectangle(
+        [s(47), s(45), s(55), s(54)],
+        radius=s(3),
+        outline=rgba(color),
+        width=s(3),
+    )
+    draw_heart(draw, 41, 38, deep)
+
+    return image
+
+
+def draw_profile(active=False):
+    color = ACTIVE if active else INACTIVE
+    deep = ACTIVE_DEEP if active else INACTIVE
+    image = new_icon()
+    draw = ImageDraw.Draw(image)
+
+    if active:
+        draw.ellipse([s(13), s(11), s(68), s(68)], fill=rgba(ACTIVE_SOFT, 235))
+
+    # Outer personal center ring.
+    draw.ellipse([s(15), s(13), s(66), s(68)], outline=rgba(color), width=s(4))
+
+    # Head
+    draw.ellipse([s(30), s(22), s(51), s(43)], outline=rgba(deep), width=s(4))
+
+    # Shoulders
+    draw.arc([s(23), s(40), s(58), s(73)], start=205, end=335, fill=rgba(color), width=s(5))
+    draw.line([s(27), s(58), s(54), s(58)], fill=rgba(color), width=s(5))
+
+    # Small personal badge; subtle enough not to be mistaken for an action.
+    draw.ellipse([s(56), s(22), s(62), s(28)], fill=rgba(deep if active else color))
+
+    return image
+
+
+def build_preview(images_dir):
+    names = [
+        ("Schedule", "tab-schedule.png", "tab-schedule-active.png"),
+        ("Family", "tab-family.png", "tab-family-active.png"),
+        ("Profile", "tab-profile.png", "tab-profile-active.png"),
+    ]
+    preview = Image.new("RGBA", (620, 210), "#FAF6F0")
+    draw = ImageDraw.Draw(preview)
+    try:
+        font = ImageFont.truetype("/System/Library/Fonts/PingFang.ttc", 22)
+        small = ImageFont.truetype("/System/Library/Fonts/PingFang.ttc", 16)
+    except Exception:
+        font = ImageFont.load_default()
+        small = ImageFont.load_default()
+
+    x = 32
+    for label, normal, active in names:
+        draw.text((x, 18), label, fill=TEXT, font=font)
+        normal_img = Image.open(images_dir / normal)
+        active_img = Image.open(images_dir / active)
+        preview.alpha_composite(normal_img.resize((64, 64), Image.Resampling.LANCZOS), (x, 62))
+        preview.alpha_composite(active_img.resize((64, 64), Image.Resampling.LANCZOS), (x + 92, 62))
+        draw.text((x, 142), "Normal", fill=INACTIVE, font=small)
+        draw.text((x + 92, 142), "Active", fill=ACTIVE, font=small)
+        x += 195
+
+    preview.save(images_dir / "tab-icons-preview.png")
+
+
+def main():
+    root = Path(__file__).resolve().parent
+    images_dir = root / "images"
+    images_dir.mkdir(exist_ok=True)
+
+    icons = {
+        "tab-schedule.png": draw_calendar(False),
+        "tab-schedule-active.png": draw_calendar(True),
+        "tab-family.png": draw_family(False),
+        "tab-family-active.png": draw_family(True),
+        "tab-profile.png": draw_profile(False),
+        "tab-profile-active.png": draw_profile(True),
+    }
+    for filename, image in icons.items():
+        save_icon(image, images_dir / filename)
+        print(f"created {images_dir / filename}")
+
+    build_preview(images_dir)
+    print(f"created {images_dir / 'tab-icons-preview.png'}")
+
+
+if __name__ == "__main__":
+    main()

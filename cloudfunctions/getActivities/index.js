@@ -19,6 +19,16 @@ exports.main = async (event, context) => {
       return { code: -1, msg: '无权访问该家庭数据' };
     }
 
+    // 通过 openId 二次校验调用者确实属于该家庭
+    const wxContext = cloud.getWXContext();
+    const openId = wxContext.OPENID;
+    const callerRes = await db.collection('family_members')
+      .where({ familyId, openId })
+      .get();
+    if (callerRes.data.length === 0) {
+      return { code: -1, msg: '无权访问该家庭数据' };
+    }
+
     // 按活动ID查询（详情页用）
     if (event.activityId) {
       try {
@@ -42,16 +52,21 @@ exports.main = async (event, context) => {
       status: 'active'
     };
 
-    // 日期范围条件
+    // 日期范围条件：startDate 不晚于查询结束日期
     if (event.startDate && event.endDate) {
       baseCondition.startDate = _.lte(event.endDate);
     }
 
-    // 按小孩ID过滤 - 兼容 childId 和 childIds 两种字段
-    // 使用内存过滤代替复杂的 or 查询，更稳定
-    let whereCondition = baseCondition;
+    // 按小孩ID过滤 - 使用 or 查询同时匹配 childId 和 childIds
+    let whereCondition = { ...baseCondition };
     if (event.childId) {
-      whereCondition.childId = event.childId;
+      whereCondition = {
+        ...baseCondition,
+        ..._.or(
+          { childId: event.childId },
+          { childIds: event.childId }
+        )
+      };
     }
 
     // 分页获取所有数据
@@ -73,39 +88,6 @@ exports.main = async (event, context) => {
         break;
       }
       batch++;
-    }
-
-    // 如果指定了小孩ID，还需额外匹配 childIds 数组中包含该ID的记录
-    if (event.childId) {
-      // 获取未通过 childId 匹配但 childIds 包含该ID的记录
-      const childIdsCondition = {
-        ...baseCondition,
-        childIds: event.childId
-      };
-      // 移除 childId 条件（已经通过上面的查询获取了）
-      delete childIdsCondition.childId;
-
-      let extraActivities = [];
-      batch = 0;
-      while (true) {
-        const res = await db.collection('activities')
-          .where(childIdsCondition)
-          .skip(batch * MAX_LIMIT)
-          .limit(MAX_LIMIT)
-          .get();
-
-        extraActivities = extraActivities.concat(res.data);
-        if (res.data.length < MAX_LIMIT) break;
-        batch++;
-      }
-
-      // 合并去重
-      const existingIds = new Set(allActivities.map(a => a._id));
-      extraActivities.forEach(a => {
-        if (!existingIds.has(a._id)) {
-          allActivities.push(a);
-        }
-      });
     }
 
     // 日期范围过滤（内存中完成，处理重复活动和结束日期）
@@ -131,7 +113,6 @@ exports.main = async (event, context) => {
     return {
       code: -1,
       msg: '服务器错误',
-      error: err.message
     };
   }
 };

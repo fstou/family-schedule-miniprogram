@@ -132,7 +132,6 @@ exports.main = async (event, context) => {
     return {
       code: -1,
       msg: '服务器错误',
-      error: err.message
     };
   }
 };

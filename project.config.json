@@ -1,5 +1,5 @@
 {
-  "description": "家庭日程管理小程序",
+  "description": "日程帮 - 家庭日程协同管理小程序",
   "packOptions": {
     "ignore": [],
     "include": []
@@ -48,7 +48,7 @@
   },
   "compileType": "miniprogram",
   "libVersion": "3.16.0",
-  "appid": "wx57dafbd21a8a223f",
+  "appid": "wx143a4cab0049eb5b",
   "projectname": "family-schedule",
   "condition": {},
   "editorSetting": {

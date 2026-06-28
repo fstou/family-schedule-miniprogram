@@ -1,104 +1,66 @@
 // pages/edit/edit.js
 const app = getApp();
-const dateUtil = require('../../utils/dateUtil');
-const notifyUtil = require('../../utils/notifyUtil');
-const { validateActivity } = require('../../utils/activityValidator');
-
-// 系统预置角色
-const PRESET_ROLES = [
-  { role: 'father', label: '爸爸', color: '#4A90D9' },
-  { role: 'mother', label: '妈妈', color: '#E91E63' },
-  { role: 'grandfather_p', label: '爷爷', color: '#FF9800' },
-  { role: 'grandmother_p', label: '奶奶', color: '#FF5722' },
-  { role: 'grandfather_m', label: '姥爷', color: '#9C27B0' },
-  { role: 'grandmother_m', label: '姥姥', color: '#673AB7' },
-  { role: 'aunt', label: '阿姨', color: '#009688' },
-  { role: 'other', label: '其他', color: '#9E9E9E' }
-];
+const constants = require('../../utils/constants');
+const activityValidator = require('../../utils/activityValidator');
+const avatarUtil = require('../../utils/avatarUtil');
 
 Page({
   data: {
     isEdit: false,
     activityId: '',
+    currentStep: 1,
+    // 步骤1 字段
+    type: 'interest',
+    typeOptions: constants.TYPE_OPTIONS,
+    typeIconMap: constants.TYPE_ICON_MAP,
+    childIds: [],
     children: [],
-    selectedChildIds: [],     // 已选中的小孩ID数组
-    typeOptions: [
-      { type: 'school', name: '上学/放学', icon: '🏫' },
-      { type: 'class', name: '辅导课', icon: '📚' },
-      { type: 'interest', name: '兴趣班', icon: '🎨' },
-      { type: 'family', name: '家庭活动', icon: '👨👩👧' },
-      { type: 'other', name: '其他', icon: '📌' }
-    ],
-    notifyOptions: [],
-    presetRoles: PRESET_ROLES,
-    roleLabelMap: {
-      'father': '爸爸',
-      'mother': '妈妈',
-      'grandfather_p': '爷爷',
-      'grandmother_p': '奶奶',
-      'grandfather_m': '姥爷',
-      'grandmother_m': '姥姥',
-      'aunt': '阿姨',
-      'other': '其他'
-    },
-    selectedRoles: [],        // 已选中的角色
-    selectedRoleNames: {},     // 自定义名称 { father: '张三', ... }
-    form: {
-      childIds: [],           // 关联的小孩ID数组
-      title: '',
-      type: 'class',
-      typeName: '',
-      location: '',
-      address: '',
-      startDate: '',
-      endDate: '',
-      startTime: '',
-      endTime: '',
-      repeatType: 'none',
-      repeatDays: [],
-      assigneeRoles: [],     // 接送安排角色列表 [{role, name}]
-      notes: '',
-      notifyMinutes: 0
-    }
+    title: '',
+    totalSessions: '',           // 活动总次数（选填）
+    institution: '',             // 机构名称
+    address: '',                 // 详细地址
+    locationName: '',            // 地图地点名称
+    latitude: null,              // 地图纬度
+    longitude: null,             // 地图经度
+    teacherName: '',             // 老师姓名
+    teacherPhone: '',            // 老师电话
+    note: '',                    // 备注
+    // 步骤2 字段
+    startTime: '09:00',
+    endTime: '10:00',
+    selectedDates: [],           // 按当前重复规则展开后的实际活动日期
+    repeatBaseDates: [],         // 用户手动选择的基准日期
+    calendarMonth: '',           // 日历当前月
+    calendarDays: [],
+    repeatType: 'custom',        // custom/none/daily/weekly/monthly
+    repeatDays: [],              // 每周重复的星期，1-7 表示周一到周日
+    repeatOptions: constants.REPEAT_OPTIONS,
+    repeatPreviewText: '',
+    // 接送人
+    sameDropoffPickup: true,     // 接送同一人
+    sameEveryTime: true,         // 每次相同接送人
+    dropoffMemberId: '',         // 送的人
+    pickupMemberId: '',          // 接的人
+    unifiedMemberId: '',         // 统一接送人
+    familyMembers: [],
+    // 原活动数据（编辑模式）
+    originalActivity: null
   },
 
   async onLoad(options) {
     await app.waitForInit();
-    this.setData({
-      notifyOptions: notifyUtil.getNotifyOptions()
-    });
-
     if (options.id) {
-      // 编辑模式
-      this.setData({
-        isEdit: true,
-        activityId: options.id
-      });
-      this.loadActivity(options.id);
-      wx.setNavigationBarTitle({ title: '编辑日程' });
-    } else {
-      // 新增模式
-      this.setData({
-        'form.startDate': dateUtil.getToday(),
-        'form.startTime': '08:00',
-        'form.endTime': '09:00'
-      });
-      wx.setNavigationBarTitle({ title: '新增日程' });
-
-      // 如果从日程主页传入了 childId 参数，自动关联该小孩
-      if (options.childId) {
-        this.setData({
-          selectedChildIds: [options.childId],
-          'form.childIds': [options.childId]
-        });
-      }
+      this.setData({ isEdit: true, activityId: options.id });
+      await this.loadActivityForEdit(options.id);
     }
-
-    this.loadChildren();
+    await this.loadChildren();
+    await this.loadFamilyMembers();
+    this.initCalendar();
   },
 
-  // 加载小孩列表
+  // 加载孩子列表
   async loadChildren() {
+    if (!app.globalData.familyId) return;
     try {
       const res = await wx.cloud.callFunction({
         name: 'getFamilyMembers',
@@ -109,21 +71,48 @@ Page({
         }
       });
       if (res.result.code === 0) {
-        const children = res.result.data;
+        const selectedIds = this.data.childIds || [];
+        const children = await avatarUtil.resolveAvatarUrls(
+          (res.result.data || []).map(child => ({
+            ...child,
+            shortName: this.getShortName(child.name),
+            isSelected: selectedIds.includes(child._id)
+          }))
+        );
         this.setData({ children });
-
-        // 新增模式：如果没有传入 childId 且只有一个小孩，自动选中
-        if (!this.data.isEdit && this.data.selectedChildIds.length === 0 && children.length === 1) {
-          this.setData({ selectedChildIds: [children[0]._id] });
-        }
       }
     } catch (err) {
-      console.error('加载小孩列表失败:', err);
+      console.error('加载孩子失败:', err);
     }
   },
 
-  // 加载活动详情（编辑模式）
-  async loadActivity(id) {
+  // 加载家庭成员列表
+  async loadFamilyMembers() {
+    if (!app.globalData.familyId) return;
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'getFamilyMembers',
+        data: {
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken
+        }
+      });
+      if (res.result.code === 0 && res.result.data.members) {
+        const familyMembers = await avatarUtil.resolveAvatarUrls(
+          res.result.data.members.map(member => ({
+            ...member,
+            shortName: this.getShortName(member.name)
+          }))
+        );
+        this.setData({ familyMembers });
+      }
+    } catch (err) {
+      console.error('加载成员失败:', err);
+    }
+  },
+
+  // 编辑模式加载原数据
+  async loadActivityForEdit(id) {
     try {
       const res = await wx.cloud.callFunction({
         name: 'getActivities',
@@ -134,244 +123,756 @@ Page({
         }
       });
       if (res.result.code === 0 && res.result.data.length > 0) {
-        const activity = res.result.data[0];
-
-        // 兼容旧数据：childId 转 childIds
-        let childIds = activity.childIds || [];
-        if (!childIds.length && activity.childId) {
-          childIds = [activity.childId];
-        }
-
-        const form = {
-          childIds: childIds,
-          title: activity.title || '',
-          type: activity.type || 'class',
-          typeName: activity.typeName || '',
-          location: activity.location || '',
-          address: activity.address || '',
-          startDate: activity.startDate || '',
-          endDate: activity.endDate || '',
-          startTime: activity.startTime || '',
-          endTime: activity.endTime || '',
-          repeatType: activity.repeatType || 'none',
-          repeatDays: activity.repeatDays || [],
-          assigneeRoles: activity.assigneeRoles || [],
-          notes: activity.notes || '',
-          notifyMinutes: activity.notifyMinutes || 0
-        };
+        const a = res.result.data[0];
+        const repeatType = a.repeatType || 'none';
+        const savedDates = this.normalizeDates(a.selectedDates || []);
+        const anchorDate = a.startDate || savedDates[0] || '';
+        const repeatDays = a.repeatType === 'weekly'
+          ? (a.repeatDays && a.repeatDays.length > 0 ? a.repeatDays : this.getRepeatDaysForDates(savedDates))
+          : [];
+        const repeatBaseDates = this.getInitialRepeatBaseDates(repeatType, anchorDate, savedDates, repeatDays, a.repeatBaseDates);
+        const totalLimit = parseInt(a.totalSessions, 10) || 0;
+        const shouldExpandRepeatDates = totalLimit && ['daily', 'weekly', 'monthly'].includes(repeatType);
+        const selectedDates = shouldExpandRepeatDates
+          ? this.buildSelectedDatesForState(repeatType, repeatBaseDates, repeatDays, totalLimit)
+          : (savedDates.length > 0 ? savedDates : this.buildSelectedDatesForState(repeatType, repeatBaseDates, repeatDays, totalLimit));
         this.setData({
-          form,
-          selectedChildIds: childIds
+          originalActivity: a,
+          type: a.type || 'interest',
+          childIds: a.childIds || (a.childId ? [a.childId] : []),
+          title: a.title || '',
+          totalSessions: a.totalSessions ? String(a.totalSessions) : '',
+          institution: a.institution || '',
+          address: a.address || '',
+          locationName: a.locationName || a.institution || '',
+          latitude: a.latitude || null,
+          longitude: a.longitude || null,
+          teacherName: a.teacherName || '',
+          teacherPhone: a.teacherPhone || '',
+          note: a.note || '',
+          startTime: a.startTime || '09:00',
+          endTime: a.endTime || '10:00',
+          selectedDates,
+          repeatBaseDates,
+          repeatType,
+          repeatDays,
+          sameDropoffPickup: a.sameDropoffPickup !== false,
+          sameEveryTime: a.sameEveryTime !== false,
+          dropoffMemberId: a.dropoffMemberId || '',
+          pickupMemberId: a.pickupMemberId || '',
+          unifiedMemberId: a.unifiedMemberId || a.dropoffMemberId || ''
         });
-
-        // 恢复接送安排选中状态
-        if (form.assigneeRoles && form.assigneeRoles.length > 0) {
-          const selectedRoles = form.assigneeRoles.map(ar => ar.role);
-          const selectedRoleNames = {};
-          form.assigneeRoles.forEach(ar => {
-            if (ar.name) {
-              selectedRoleNames[ar.role] = ar.name;
-            }
-          });
-          this.setData({ selectedRoles, selectedRoleNames });
-        }
       }
     } catch (err) {
-      console.error('加载活动详情失败:', err);
+      console.error('加载活动失败:', err);
       wx.showToast({ title: '加载失败', icon: 'none' });
     }
   },
 
-  // 选择/取消选择小孩（支持多选）
-  onSelectChild(e) {
-    const id = e.currentTarget.dataset.id;
-    let selectedChildIds = [...this.data.selectedChildIds];
-    const index = selectedChildIds.indexOf(id);
-    if (index >= 0) {
-      selectedChildIds.splice(index, 1);
-    } else {
-      selectedChildIds.push(id);
-    }
-    this.setData({ selectedChildIds });
+  // 初始化日历
+  initCalendar() {
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    this.setData({ calendarMonth: month });
+    this.buildCalendarDays(month);
   },
 
-  // 全选/取消全选小孩
-  onSelectAllChildren() {
-    const { children, selectedChildIds } = this.data;
-    if (children.length === 0) {
-      wx.showToast({ title: '请先添加小孩', icon: 'none' });
+  buildCalendarDays(monthStr) {
+    const [year, month] = monthStr.split('-').map(Number);
+    const firstDay = new Date(year, month - 1, 1);
+    const lastDay = new Date(year, month, 0);
+    let startDay = firstDay.getDay() || 7;
+    startDay = startDay === 7 ? 0 : startDay;
+
+    const days = [];
+    const prevMonthLastDay = new Date(year, month - 1, 0).getDate();
+    const today = this.formatDateStr(new Date());
+
+    for (let i = startDay - 1; i >= 0; i--) {
+      const d = new Date(year, month - 2, prevMonthLastDay - i);
+      const dateStr = this.formatDateStr(d);
+      days.push({
+        date: dateStr,
+        day: prevMonthLastDay - i,
+        isOther: true,
+        isToday: false,
+        isSelected: this.isDateSelectedForCalendar(dateStr)
+      });
+    }
+    for (let i = 1; i <= lastDay.getDate(); i++) {
+      const d = new Date(year, month - 1, i);
+      const dateStr = this.formatDateStr(d);
+      days.push({
+        date: dateStr,
+        day: i,
+        isOther: false,
+        isToday: dateStr === today,
+        isSelected: this.isDateSelectedForCalendar(dateStr)
+      });
+    }
+    const remaining = 7 - (days.length % 7);
+    if (remaining < 7) {
+      for (let i = 1; i <= remaining; i++) {
+        const d = new Date(year, month, i);
+        const dateStr = this.formatDateStr(d);
+        days.push({
+          date: dateStr,
+          day: i,
+          isOther: true,
+          isToday: false,
+          isSelected: this.isDateSelectedForCalendar(dateStr)
+        });
+      }
+    }
+    this.setData({
+      calendarDays: days,
+      repeatPreviewText: this.getRepeatPreviewText()
+    });
+  },
+
+  formatDateStr(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+
+  parseDateStr(dateStr) {
+    const [year, month, day] = dateStr.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  },
+
+  getTodayDateStr() {
+    return this.formatDateStr(new Date());
+  },
+
+  normalizeDates(dates) {
+    return Array.from(new Set((dates || []).filter(Boolean))).sort();
+  },
+
+  getRuleBaseDates(dates) {
+    const baseDates = dates !== undefined ? dates : this.data.repeatBaseDates;
+    const normalizedBase = this.normalizeDates(baseDates);
+    if (normalizedBase.length > 0) return normalizedBase;
+    return this.normalizeDates(this.data.selectedDates);
+  },
+
+  getAnchorDate(dates = this.getRuleBaseDates()) {
+    return this.normalizeDates(dates)[0] || '';
+  },
+
+  getInitialRepeatBaseDates(repeatType, anchor, selectedDates, repeatDays, savedBaseDates) {
+    const explicitBase = this.normalizeDates(savedBaseDates || []);
+    if (explicitBase.length > 0) return explicitBase;
+
+    const normalizedDates = this.normalizeDates(selectedDates);
+    if (repeatType === 'custom') return normalizedDates;
+    if (repeatType !== 'weekly') return anchor ? [anchor] : normalizedDates.slice(0, 1);
+
+    if (!anchor) return normalizedDates.slice(0, Math.max(repeatDays.length, 1));
+    const days = repeatDays && repeatDays.length > 0
+      ? repeatDays
+      : this.getRepeatDaysForDates(normalizedDates);
+    const baseDates = [];
+    let cur = this.parseDateStr(anchor);
+    let guard = 0;
+    while (baseDates.length < days.length && guard < 14) {
+      const dateStr = this.formatDateStr(cur);
+      if (days.includes(this.getWeekdayNumber(dateStr))) {
+        baseDates.push(dateStr);
+      }
+      cur = this.addDays(cur, 1);
+      guard++;
+    }
+    return this.normalizeDates(baseDates.length > 0 ? baseDates : [anchor]);
+  },
+
+  getWeekdayNumber(dateStr) {
+    const day = this.parseDateStr(dateStr).getDay();
+    return day === 0 ? 7 : day;
+  },
+
+  getRepeatDaysForDates(dates) {
+    return Array.from(new Set(this.normalizeDates(dates).map(date => this.getWeekdayNumber(date)))).sort((a, b) => a - b);
+  },
+
+  getTotalSessionsLimit() {
+    const value = parseInt(this.data.totalSessions, 10);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  },
+
+  addDays(date, days) {
+    const next = new Date(date);
+    next.setDate(next.getDate() + days);
+    return next;
+  },
+
+  getNextMonthlyDate(date, anchorDay) {
+    let year = date.getFullYear();
+    let month = date.getMonth();
+
+    do {
+      month += 1;
+      if (month > 11) {
+        month = 0;
+        year += 1;
+      }
+    } while (new Date(year, month + 1, 0).getDate() < anchorDay);
+
+    return new Date(year, month, anchorDay);
+  },
+
+  getRepeatOccurrenceDates(repeatType, anchor, repeatDays, limit, sourceDates) {
+    if (!anchor || !limit || limit <= 0) return [];
+
+    if (repeatType === 'none') {
+      return [anchor].slice(0, limit);
+    }
+
+    if (repeatType === 'custom') {
+      return this.getRuleBaseDates(sourceDates).slice(0, limit);
+    }
+
+    const dates = [];
+    const anchorDate = this.parseDateStr(anchor);
+
+    if (repeatType === 'daily') {
+      for (let i = 0; i < limit; i++) {
+        dates.push(this.formatDateStr(this.addDays(anchorDate, i)));
+      }
+      return dates;
+    }
+
+    if (repeatType === 'weekly') {
+      const days = repeatDays && repeatDays.length > 0
+        ? repeatDays
+        : this.getRepeatDaysForDates(this.getRuleBaseDates(sourceDates));
+      if (days.length === 0) return [];
+
+      let cur = new Date(anchorDate);
+      let guard = 0;
+      while (dates.length < limit && guard < limit * 14 + 370) {
+        if (days.includes(cur.getDay() === 0 ? 7 : cur.getDay())) {
+          dates.push(this.formatDateStr(cur));
+        }
+        cur = this.addDays(cur, 1);
+        guard++;
+      }
+      return dates;
+    }
+
+    if (repeatType === 'monthly') {
+      const anchorDay = anchorDate.getDate();
+      let cur = new Date(anchorDate);
+      while (dates.length < limit) {
+        dates.push(this.formatDateStr(cur));
+        cur = this.getNextMonthlyDate(cur, anchorDay);
+      }
+      return dates;
+    }
+
+    return [];
+  },
+
+  getLimitedRepeatDateSet(repeatType, anchor, repeatDays, sourceDates) {
+    const limit = this.getTotalSessionsLimit();
+    if (!limit) return null;
+    return new Set(this.getRepeatOccurrenceDates(repeatType, anchor, repeatDays, limit, sourceDates));
+  },
+
+  getRepeatEndDate(repeatType, selectedDates, repeatDays, totalSessions) {
+    if (!totalSessions || totalSessions <= 0) return '';
+    const anchor = this.getAnchorDate(selectedDates);
+    if (!anchor) return '';
+    const dates = this.getRepeatOccurrenceDates(repeatType, anchor, repeatDays, totalSessions, selectedDates);
+    return dates[dates.length - 1] || '';
+  },
+
+  buildSelectedDatesForState(repeatType, baseDates, repeatDays, explicitLimit) {
+    const normalizedBase = this.normalizeDates(baseDates);
+    const limit = explicitLimit !== undefined ? explicitLimit : this.getTotalSessionsLimit();
+
+    if (repeatType === 'none') {
+      return normalizedBase.slice(0, 1);
+    }
+
+    if (repeatType === 'custom') {
+      return limit ? normalizedBase.slice(0, limit) : normalizedBase;
+    }
+
+    const anchor = this.getAnchorDate(normalizedBase);
+    if (!anchor) return [];
+
+    if (limit) {
+      return this.getRepeatOccurrenceDates(repeatType, anchor, repeatDays, limit, normalizedBase);
+    }
+
+    if (repeatType === 'weekly') {
+      return normalizedBase;
+    }
+
+    return [anchor];
+  },
+
+  isDateSelectedForCalendar(dateStr) {
+    const repeatType = this.data.repeatType || 'none';
+    const selectedDates = this.normalizeDates(this.data.selectedDates);
+    const baseDates = this.getRuleBaseDates();
+    const anchor = this.getAnchorDate(baseDates);
+    if (!anchor) return false;
+
+    if (this.getTotalSessionsLimit()) {
+      return selectedDates.includes(dateStr);
+    }
+
+    if (repeatType === 'custom' || repeatType === 'none') {
+      return selectedDates.includes(dateStr);
+    }
+
+    if (dateStr < anchor) return false;
+
+    if (repeatType === 'daily') {
+      return true;
+    }
+
+    if (repeatType === 'weekly') {
+      const repeatDays = this.data.repeatDays && this.data.repeatDays.length > 0
+        ? this.data.repeatDays
+        : this.getRepeatDaysForDates(baseDates);
+      return repeatDays.includes(this.getWeekdayNumber(dateStr));
+    }
+
+    if (repeatType === 'monthly') {
+      return this.parseDateStr(dateStr).getDate() === this.parseDateStr(anchor).getDate();
+    }
+
+    return false;
+  },
+
+  getRepeatPreviewText() {
+    const repeatType = this.data.repeatType || 'none';
+    const baseDates = this.getRuleBaseDates();
+    const anchor = this.getAnchorDate(baseDates);
+    if (!anchor) return '';
+    const limit = this.getTotalSessionsLimit();
+    const countText = limit ? `，共 ${limit} 次` : '';
+
+    if (repeatType === 'daily') {
+      return `从 ${anchor} 起每天重复${countText}，日历已高亮对应日期`;
+    }
+
+    if (repeatType === 'weekly') {
+      const names = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+      const repeatDays = this.data.repeatDays && this.data.repeatDays.length > 0
+        ? this.data.repeatDays
+        : this.getRepeatDaysForDates(baseDates);
+      const days = repeatDays.map(day => names[day]).join('、');
+      return `从 ${anchor} 起每周${days ? ` ${days}` : ''}重复${countText}，日历已高亮对应日期`;
+    }
+
+    if (repeatType === 'monthly') {
+      return `从 ${anchor} 起每月同日重复${countText}，日历已高亮对应日期`;
+    }
+
+    return '';
+  },
+
+  // ============ 步骤1 事件 ============
+  onSelectType(e) {
+    this.setData({ type: e.currentTarget.dataset.type });
+  },
+
+  onToggleChild(e) {
+    const id = e.currentTarget.dataset.id;
+    const ids = [...this.data.childIds];
+    const idx = ids.indexOf(id);
+    if (idx >= 0) ids.splice(idx, 1);
+    else ids.push(id);
+    this.setData({
+      childIds: ids,
+      children: this.data.children.map(child => ({
+        ...child,
+        isSelected: ids.includes(child._id)
+      }))
+    });
+  },
+
+  onInputTitle(e) { this.setData({ title: e.detail.value }); },
+  onInputSessions(e) {
+    this.setData({ totalSessions: e.detail.value });
+    if (this.data.currentStep === 2 && this.data.calendarMonth) {
+      this.syncRepeatSelectedDates();
+    }
+  },
+  onInputInstitution(e) { this.setData({ institution: e.detail.value }); },
+  onInputAddress(e) { this.setData({ address: e.detail.value }); },
+  onInputTeacherName(e) { this.setData({ teacherName: e.detail.value }); },
+  onInputTeacherPhone(e) { this.setData({ teacherPhone: e.detail.value }); },
+  onInputNote(e) { this.setData({ note: e.detail.value }); },
+
+  onChooseLocation() {
+    const openLocationPicker = (nearby = {}) => {
+      const options = {
+        success: (res) => {
+          const latitude = res.latitude !== undefined ? res.latitude : null;
+          const longitude = res.longitude !== undefined ? res.longitude : null;
+          this.setData({
+            institution: res.name || this.data.institution,
+            address: res.address || this.data.address,
+            locationName: res.name || res.address || this.data.locationName,
+            latitude,
+            longitude
+          });
+        },
+        fail: (err) => {
+          if (err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
+          console.error('选择地址失败:', err);
+          wx.showToast({ title: '地图打开失败', icon: 'none' });
+        }
+      };
+
+      if (Number.isFinite(Number(nearby.latitude)) && Number.isFinite(Number(nearby.longitude))) {
+        options.latitude = Number(nearby.latitude);
+        options.longitude = Number(nearby.longitude);
+      }
+
+      wx.chooseLocation(options);
+    };
+
+    if (typeof wx.getFuzzyLocation !== 'function') {
+      openLocationPicker();
       return;
     }
-    if (selectedChildIds.length === children.length) {
-      // 已全选，取消全选
-      this.setData({ selectedChildIds: [] });
-    } else {
-      // 全选
-      this.setData({ selectedChildIds: children.map(c => c._id) });
-    }
-  },
 
-  // 输入变化
-  onInputChange(e) {
-    const field = e.currentTarget.dataset.field;
-    this.setData({ [`form.${field}`]: e.detail.value });
-  },
-
-  // 选择活动类型
-  onSelectType(e) {
-    const type = e.currentTarget.dataset.type;
-    this.setData({ 'form.type': type });
-  },
-
-  // 开始日期变化
-  onStartDateChange(e) {
-    this.setData({ 'form.startDate': e.detail.value });
-  },
-
-  // 结束日期变化
-  onEndDateChange(e) {
-    this.setData({ 'form.endDate': e.detail.value });
-  },
-
-  // 清除结束日期
-  onClearEndDate() {
-    this.setData({ 'form.endDate': '' });
-  },
-
-  // 开始时间变化
-  onStartTimeChange(e) {
-    this.setData({ 'form.startTime': e.detail.value });
-  },
-
-  // 结束时间变化
-  onEndTimeChange(e) {
-    this.setData({ 'form.endTime': e.detail.value });
-  },
-
-  // 选择重复类型
-  onSelectRepeat(e) {
-    const type = e.currentTarget.dataset.type;
-    this.setData({ 'form.repeatType': type });
-    // 切换到每周时，如果还没选择任何星期，默认选中当前星期
-    if (type === 'weekly' && this.data.form.repeatDays.length === 0) {
-      const today = new Date();
-      const dayOfWeek = today.getDay() === 0 ? 7 : today.getDay();
-      this.setData({ 'form.repeatDays': [dayOfWeek] });
-    }
-  },
-
-  // 切换星期选择
-  onToggleWeekDay(e) {
-    const day = parseInt(e.currentTarget.dataset.day);
-    let repeatDays = [...this.data.form.repeatDays];
-    const index = repeatDays.indexOf(day);
-    if (index >= 0) {
-      repeatDays.splice(index, 1);
-    } else {
-      repeatDays.push(day);
-    }
-    // 排序
-    repeatDays.sort((a, b) => a - b);
-    this.setData({ 'form.repeatDays': repeatDays });
-  },
-
-  // 切换接送角色
-  onToggleRole(e) {
-    const role = e.currentTarget.dataset.role;
-    let selectedRoles = [...this.data.selectedRoles];
-    const index = selectedRoles.indexOf(role);
-    if (index >= 0) {
-      selectedRoles.splice(index, 1);
-      // 清除该角色的自定义名称
-      const selectedRoleNames = { ...this.data.selectedRoleNames };
-      delete selectedRoleNames[role];
-      this.setData({ selectedRoles, selectedRoleNames });
-    } else {
-      selectedRoles.push(role);
-      this.setData({ selectedRoles });
-    }
-  },
-
-  // 接送角色自定义名称输入
-  onRoleNameInput(e) {
-    const role = e.currentTarget.dataset.role;
-    const name = e.detail.value;
-    this.setData({ [`selectedRoleNames.${role}`]: name });
-  },
-
-  // 选择提醒时间
-  onSelectNotify(e) {
-    const minutes = parseInt(e.currentTarget.dataset.minutes);
-    this.setData({ 'form.notifyMinutes': minutes });
-  },
-
-  // 提交表单
-  async onSubmit() {
-    const { form, isEdit, activityId, selectedChildIds, selectedRoles, selectedRoleNames } = this.data;
-
-    // 表单验证（与云函数共用 activityValidator 规则）
-    const errMsg = validateActivity({
-      childIds: selectedChildIds,
-      title: form.title,
-      startDate: form.startDate,
-      endDate: form.endDate,
-      startTime: form.startTime,
-      endTime: form.endTime,
-      repeatType: form.repeatType,
-      repeatDays: form.repeatDays
+    wx.getFuzzyLocation({
+      type: 'gcj02',
+      success: (res) => openLocationPicker(res),
+      fail: (err) => {
+        console.warn('获取大致位置失败，使用默认地图选点:', err);
+        openLocationPicker();
+      }
     });
-    if (errMsg) {
-      wx.showToast({ title: errMsg, icon: 'none' });
+  },
+
+  onLocationAction() {
+    const hasMapPoint = this.hasMapPoint();
+    const itemList = hasMapPoint ? ['打开地图导航', '复制地址'] : ['复制地址'];
+    wx.showActionSheet({
+      itemList,
+      success: (res) => {
+        if (hasMapPoint && res.tapIndex === 0) {
+          this.confirmOpenLocation();
+          return;
+        }
+        this.copyLocationText();
+      },
+      fail: (err) => {
+        if (err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
+        console.error('地点操作失败:', err);
+      }
+    });
+  },
+
+  hasMapPoint() {
+    const latitude = Number(this.data.latitude);
+    const longitude = Number(this.data.longitude);
+    return Number.isFinite(latitude) && Number.isFinite(longitude);
+  },
+
+  getLocationInfo() {
+    const name = (this.data.locationName || this.data.institution || this.data.address || '活动地点').trim();
+    const address = (this.data.address || this.data.institution || name).trim();
+    return {
+      name,
+      address,
+      latitude: Number(this.data.latitude),
+      longitude: Number(this.data.longitude)
+    };
+  },
+
+  confirmOpenLocation() {
+    const location = this.getLocationInfo();
+    wx.showModal({
+      title: '打开地图导航',
+      content: `是否用地图打开“${location.name}”？`,
+      confirmText: '打开',
+      cancelText: '取消',
+      confirmColor: '#FF7A5C',
+      success: (modalRes) => {
+        if (modalRes.confirm) {
+          this.openSelectedLocation();
+        }
+      }
+    });
+  },
+
+  openSelectedLocation() {
+    if (!this.hasMapPoint()) {
+      wx.showToast({ title: '暂无地图位置', icon: 'none' });
+      return;
+    }
+    const location = this.getLocationInfo();
+    wx.openLocation({
+      latitude: location.latitude,
+      longitude: location.longitude,
+      name: location.name,
+      address: location.address,
+      scale: 16,
+      fail: (err) => {
+        console.error('打开地图失败:', err);
+        wx.showToast({ title: '打开地图失败', icon: 'none' });
+      }
+    });
+  },
+
+  copyLocationText() {
+    const location = this.getLocationInfo();
+    const data = [location.name, location.address]
+      .filter(Boolean)
+      .filter((item, index, arr) => arr.indexOf(item) === index)
+      .join('\n');
+    wx.setClipboardData({
+      data,
+      success: () => {
+        if (!this.hasMapPoint()) return;
+        wx.showModal({
+          title: '地址已复制',
+          content: '是否继续用地图打开该地点？',
+          confirmText: '打开地图',
+          cancelText: '不用',
+          confirmColor: '#FF7A5C',
+          success: (modalRes) => {
+            if (modalRes.confirm) {
+              this.openSelectedLocation();
+            }
+          }
+        });
+      },
+      fail: (err) => {
+        console.error('复制地址失败:', err);
+        wx.showToast({ title: '复制失败', icon: 'none' });
+      }
+    });
+  },
+
+  onStartTimeChange(e) { this.setData({ startTime: e.detail.value }); },
+  onEndTimeChange(e) { this.setData({ endTime: e.detail.value }); },
+
+  // 步骤1 校验
+  onNextStep1() {
+    if (!this.data.title.trim()) {
+      wx.showToast({ title: '请输入活动名称', icon: 'none' });
+      return;
+    }
+    if (this.data.childIds.length === 0) {
+      wx.showToast({ title: '请至少选择一个孩子', icon: 'none' });
+      return;
+    }
+    this.setData({ currentStep: 2 });
+    if (this.data.calendarMonth) {
+      this.buildCalendarDays(this.data.calendarMonth);
+    }
+  },
+
+  // ============ 步骤2 事件 ============
+  onPrevStep2() {
+    this.setData({ currentStep: 1 });
+  },
+
+  onPrevMonth() {
+    const [y, m] = this.data.calendarMonth.split('-').map(Number);
+    const d = new Date(y, m - 2, 1);
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    this.setData({ calendarMonth: month });
+    this.buildCalendarDays(month);
+  },
+
+  onNextMonth() {
+    const [y, m] = this.data.calendarMonth.split('-').map(Number);
+    const d = new Date(y, m, 1);
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    this.setData({ calendarMonth: month });
+    this.buildCalendarDays(month);
+  },
+
+  onToggleDate(e) {
+    const date = e.currentTarget.dataset.date;
+    if (this.data.calendarDays.find(d => d.date === date && d.isOther)) return;
+    const currentRepeatType = this.data.repeatType;
+    let baseDates = this.getRuleBaseDates();
+
+    if (currentRepeatType === 'daily' || currentRepeatType === 'monthly') {
+      baseDates = [date];
+    } else if (currentRepeatType === 'weekly') {
+      const weekday = this.getWeekdayNumber(date);
+      const repeatDaysSet = new Set(this.data.repeatDays && this.data.repeatDays.length > 0
+        ? this.data.repeatDays
+        : this.getRepeatDaysForDates(baseDates));
+      if (repeatDaysSet.has(weekday)) {
+        repeatDaysSet.delete(weekday);
+        baseDates = baseDates.filter(item => this.getWeekdayNumber(item) !== weekday);
+      } else {
+        repeatDaysSet.add(weekday);
+        baseDates.push(date);
+      }
+    } else {
+      const idx = baseDates.indexOf(date);
+      if (idx >= 0) {
+        baseDates.splice(idx, 1);
+      } else {
+        const limit = this.getTotalSessionsLimit();
+        if (limit && baseDates.length >= limit) {
+          wx.showToast({ title: `最多选择 ${limit} 个日期`, icon: 'none' });
+          return;
+        }
+        baseDates.push(date);
+      }
+    }
+    baseDates = this.normalizeDates(baseDates);
+
+    let repeatType = currentRepeatType;
+    if (!['daily', 'weekly', 'monthly'].includes(currentRepeatType)) {
+      repeatType = baseDates.length > 1 ? 'custom' : 'none';
+    }
+
+    const repeatDays = repeatType === 'weekly' ? this.getRepeatDaysForDates(baseDates) : [];
+    const selectedDates = this.buildSelectedDatesForState(repeatType, baseDates, repeatDays);
+    this.setData({
+      selectedDates,
+      repeatBaseDates: baseDates,
+      repeatType,
+      repeatDays
+    });
+    this.buildCalendarDays(this.data.calendarMonth);
+  },
+
+  onSelectRepeat(e) {
+    const repeatType = e.currentTarget.dataset.type;
+    let baseDates = this.getRuleBaseDates();
+
+    if (baseDates.length === 0) {
+      baseDates = [this.getTodayDateStr()];
+    }
+
+    if (repeatType === 'none' || repeatType === 'daily' || repeatType === 'monthly') {
+      baseDates = [baseDates[0]];
+    }
+
+    const repeatDays = repeatType === 'weekly' ? this.getRepeatDaysForDates(baseDates) : [];
+    const selectedDates = this.buildSelectedDatesForState(repeatType, baseDates, repeatDays);
+    this.setData({
+      repeatType,
+      selectedDates,
+      repeatBaseDates: baseDates,
+      repeatDays
+    });
+    this.buildCalendarDays(this.data.calendarMonth);
+  },
+
+  syncRepeatSelectedDates() {
+    const repeatType = this.data.repeatType || 'none';
+    const baseDates = this.getRuleBaseDates();
+    const repeatDays = repeatType === 'weekly'
+      ? this.getRepeatDaysForDates(baseDates)
+      : [];
+    this.setData({
+      selectedDates: this.buildSelectedDatesForState(repeatType, baseDates, repeatDays),
+      repeatBaseDates: baseDates,
+      repeatDays
+    });
+    this.buildCalendarDays(this.data.calendarMonth);
+  },
+
+  onToggleSameDropoff() {
+    this.setData({ sameDropoffPickup: !this.data.sameDropoffPickup });
+  },
+
+  onToggleSameEveryTime() {
+    this.setData({ sameEveryTime: !this.data.sameEveryTime });
+  },
+
+  onSelectMember(e) {
+    const id = e.currentTarget.dataset.id;
+    if (this.data.sameDropoffPickup) {
+      this.setData({ unifiedMemberId: id, dropoffMemberId: id, pickupMemberId: id });
+    } else {
+      // 根据 data-role 区分
+      const role = e.currentTarget.dataset.role;
+      if (role === 'dropoff') {
+        this.setData({ dropoffMemberId: id });
+      } else {
+        this.setData({ pickupMemberId: id });
+      }
+    }
+  },
+
+  // ============ 保存 ============
+  async onSave() {
+    const data = this.data;
+    const totalSessions = data.totalSessions ? parseInt(data.totalSessions, 10) : null;
+    const repeatBaseDates = this.getRuleBaseDates();
+    const repeatDays = data.repeatType === 'weekly'
+      ? (data.repeatDays && data.repeatDays.length > 0 ? data.repeatDays : this.getRepeatDaysForDates(repeatBaseDates))
+      : [];
+    const limitedSelectedDates = this.buildSelectedDatesForState(data.repeatType, repeatBaseDates, repeatDays);
+    const startDate = limitedSelectedDates[0] || '';
+    const isRepeatSchedule = ['custom', 'daily', 'weekly', 'monthly'].includes(data.repeatType);
+    const endDate = isRepeatSchedule && totalSessions
+      ? this.getRepeatEndDate(data.repeatType, limitedSelectedDates, repeatDays, totalSessions)
+      : '';
+    // 校验
+    const error = activityValidator.validateActivity({
+      childIds: data.childIds,
+      title: data.title,
+      startDate,
+      endDate,
+      startTime: data.startTime,
+      endTime: data.endTime,
+      repeatType: data.repeatType,
+      repeatDays
+    });
+    if (error) {
+      wx.showToast({ title: error, icon: 'none' });
       return;
     }
 
     wx.showLoading({ title: '保存中...' });
-
     try {
-      // 构建接送角色数据
-      const assigneeRoles = selectedRoles.map(role => ({
-        role,
-        name: selectedRoleNames[role] || ''
-      }));
-
-      // 构建提交数据
-      const submitData = {
-        ...form,
+      const payload = {
         familyId: app.globalData.familyId,
         familyToken: app.globalData.familyToken,
-        memberId: app.globalData.userInfo ? app.globalData.userInfo._id : '',
-        childIds: selectedChildIds,
-        // 兼容旧字段：取第一个小孩ID作为 childId
-        childId: selectedChildIds[0] || '',
-        assigneeRoles,
-        // 兼容旧字段：assigneeIds 从角色列表提取
-        assigneeIds: []
+        type: data.type,
+        title: data.title.trim(),
+        childIds: data.childIds,
+        totalSessions,
+        institution: data.institution,
+        address: data.address,
+        locationName: data.locationName,
+        latitude: data.latitude,
+        longitude: data.longitude,
+        teacherName: data.teacherName,
+        teacherPhone: data.teacherPhone,
+        note: data.note,
+        startDate,
+        endDate,
+        startTime: data.startTime,
+        endTime: data.endTime,
+        selectedDates: limitedSelectedDates,
+        repeatBaseDates,
+        repeatType: data.repeatType,
+        repeatDays,
+        sameDropoffPickup: data.sameDropoffPickup,
+        sameEveryTime: data.sameEveryTime,
+        dropoffMemberId: data.dropoffMemberId,
+        pickupMemberId: data.pickupMemberId,
+        unifiedMemberId: data.unifiedMemberId
       };
 
-      let res;
-      if (isEdit) {
-        res = await wx.cloud.callFunction({
-          name: 'updateActivity',
-          data: {
-            id: activityId,
-            ...submitData,
-            mode: 'all'
-          }
-        });
-      } else {
-        res = await wx.cloud.callFunction({
-          name: 'createActivity',
-          data: submitData
-        });
-      }
+      const fnName = data.isEdit ? 'updateActivity' : 'createActivity';
+      const fnData = data.isEdit ? { ...payload, id: data.activityId } : payload;
+      const res = await wx.cloud.callFunction({ name: fnName, data: fnData });
 
       wx.hideLoading();
-
       if (res.result.code === 0) {
         wx.showToast({ title: '保存成功', icon: 'success' });
-        setTimeout(() => {
-          wx.navigateBack();
-        }, 1500);
+        setTimeout(() => wx.navigateBack(), 1500);
       } else {
         wx.showToast({ title: res.result.msg || '保存失败', icon: 'none' });
       }
@@ -380,5 +881,14 @@ Page({
       console.error('保存失败:', err);
       wx.showToast({ title: '保存失败', icon: 'none' });
     }
+  },
+
+  onCancel() {
+    wx.navigateBack();
+  },
+
+  getShortName(name = '') {
+    const chars = Array.from(name);
+    return chars.length > 2 ? chars.slice(-2).join('') : name;
   }
 });

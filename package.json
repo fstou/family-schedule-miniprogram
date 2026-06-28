@@ -2,8 +2,10 @@
   "name": "family-schedule-miniprogram",
   "version": "1.0.0",
   "private": true,
-  "description": "家庭日程管理小程序（含 utils 单元测试）",
+  "description": "日程帮 - 家庭日程协同管理小程序（含 utils 单元测试）",
   "scripts": {
-    "test": "TZ=Asia/Shanghai node --test tests/*.test.js"
+    "test": "TZ=Asia/Shanghai node --test tests/*.test.js",
+    "families:list": "node scripts/manage-test-data.js families",
+    "cleanup:test": "node scripts/manage-test-data.js cleanup"
   }
 }

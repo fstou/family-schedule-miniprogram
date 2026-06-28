@@ -1,94 +1,158 @@
 // pages/join-family/join-family.js
 const app = getApp();
+const constants = require('../../utils/constants');
 
 Page({
   data: {
+    mode: 'join',                // join=加入家庭 / invite=邀请家人
+    familyInfo: null,
     inviteCode: '',
+    qrCodeUrl: '',
     name: '',
     role: 'father',
-    roleOptions: [
-      { value: 'father', label: '爸爸' },
-      { value: 'mother', label: '妈妈' },
-      { value: 'grandfather_p', label: '爷爷' },
-      { value: 'grandmother_p', label: '奶奶' },
-      { value: 'grandfather_m', label: '姥爷' },
-      { value: 'grandmother_m', label: '姥姥' },
-      { value: 'other', label: '其他' }
-    ],
+    roleOptions: constants.ROLE_OPTIONS,
+    message: '',
     isJoining: false
   },
 
-  onLoad(options) {
-    // 从二维码扫码进入，scene 参数包含邀请码
-    if (options.scene) {
-      const scene = decodeURIComponent(options.scene);
-      this.setData({ inviteCode: scene.toUpperCase() });
+  async onLoad(options) {
+    await app.waitForInit();
+    this.setData({ mode: options.mode === 'invite' ? 'invite' : 'join' });
+
+    if (this.data.mode === 'invite') {
+      // 邀请模式：展示家庭邀请码与二维码
+      await this.loadInviteInfo();
+    } else {
+      // 加入模式
+      if (options.scene) {
+        const scene = decodeURIComponent(options.scene);
+        this.setData({ inviteCode: scene.toUpperCase() });
+      }
+      if (options.inviteCode) {
+        this.setData({ inviteCode: options.inviteCode.toUpperCase() });
+      }
     }
-    // 从其他页面直接传参
-    if (options.inviteCode) {
-      this.setData({ inviteCode: options.inviteCode.toUpperCase() });
+  },
+
+  async loadInviteInfo() {
+    if (!app.globalData.familyId) return;
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'getFamilyMembers',
+        data: {
+          type: 'current',
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken
+        }
+      });
+      if (res.result.code === 0) {
+        const family = res.result.data.family;
+        this.setData({
+          familyInfo: family,
+          inviteCode: family.inviteCode
+        });
+        // 尝试获取二维码
+        try {
+          const qrRes = await wx.cloud.callFunction({
+            name: 'getInviteQRCode',
+            data: { inviteCode: family.inviteCode }
+          });
+          if (qrRes.result.code === 0) {
+            const tempUrlRes = await wx.cloud.getTempFileURL({
+              fileList: [qrRes.result.data.fileID]
+            });
+            if (tempUrlRes.fileList && tempUrlRes.fileList.length > 0) {
+              this.setData({ qrCodeUrl: tempUrlRes.fileList[0].tempFileURL });
+            }
+          }
+        } catch (e) {
+          console.warn('二维码生成失败:', e);
+        }
+      }
+    } catch (err) {
+      console.error('加载家庭信息失败:', err);
     }
   },
 
-  // 输入邀请码
-  onInputCode(e) {
-    this.setData({ inviteCode: e.detail.value.toUpperCase() });
-  },
+  onInputCode(e) { this.setData({ inviteCode: e.detail.value.toUpperCase() }); },
+  onInputName(e) { this.setData({ name: e.detail.value }); },
+  onInputMessage(e) { this.setData({ message: e.detail.value }); },
 
-  // 输入姓名
-  onInputName(e) {
-    this.setData({ name: e.detail.value });
-  },
-
-  // 选择角色
   onSelectRole(e) {
-    const role = e.currentTarget.dataset.role;
-    this.setData({ role });
+    this.setData({ role: e.currentTarget.dataset.role });
   },
 
-  // 加入家庭
   async onJoin() {
-    if (!this.data.inviteCode || this.data.inviteCode.length !== 6) {
-      wx.showToast({ title: '请输入6位邀请码', icon: 'none' });
+    const { inviteCode, name, role, message } = this.data;
+    if (!inviteCode.trim()) {
+      wx.showToast({ title: '请输入邀请码', icon: 'none' });
       return;
     }
-    if (!this.data.name.trim()) {
-      wx.showToast({ title: '请输入您的姓名', icon: 'none' });
+    if (!name.trim()) {
+      wx.showToast({ title: '请输入姓名', icon: 'none' });
       return;
     }
-
-    if (this.data.isJoining) return;
     this.setData({ isJoining: true });
-
     try {
       const res = await wx.cloud.callFunction({
         name: 'joinFamily',
         data: {
-          inviteCode: this.data.inviteCode,
-          name: this.data.name.trim(),
-          role: this.data.role
+          inviteCode: inviteCode.trim(),
+          name: name.trim(),
+          role,
+          message: message.trim()
         }
       });
-
+      this.setData({ isJoining: false });
       if (res.result.code === 0) {
-        // 立即存储 joinFamily 返回的 familyToken
-        const data = res.result.data;
-        if (data.familyId) app.globalData.familyId = data.familyId;
-        if (data.familyToken) app.globalData.familyToken = data.familyToken;
-        // 刷新全局数据（会从 initFamily 获取完整信息）
-        await app.refreshAfterOnboarding();
-        wx.showToast({ title: '加入成功', icon: 'success' });
-        setTimeout(() => {
-          wx.switchTab({ url: '/pages/index/index' });
-        }, 1500);
+        wx.showModal({
+          title: '申请已提交',
+          content: '请等待家庭管理员审核通过后即可加入',
+          showCancel: false,
+          success: () => wx.navigateBack()
+        });
       } else {
         wx.showToast({ title: res.result.msg || '加入失败', icon: 'none' });
-        this.setData({ isJoining: false });
       }
     } catch (err) {
-      console.error('加入家庭失败:', err);
-      wx.showToast({ title: '加入失败', icon: 'none' });
       this.setData({ isJoining: false });
+      console.error('加入失败:', err);
+      wx.showToast({ title: '加入失败', icon: 'none' });
     }
+  },
+
+  onCopyCode() {
+    wx.setClipboardData({
+      data: this.data.inviteCode,
+      success: () => wx.showToast({ title: '已复制', icon: 'success' })
+    });
+  },
+
+  onSaveImage() {
+    if (!this.data.qrCodeUrl) {
+      wx.showToast({ title: '二维码未生成', icon: 'none' });
+      return;
+    }
+    wx.downloadFile({
+      url: this.data.qrCodeUrl,
+      success: (res) => {
+        wx.saveImageToPhotosAlbum({
+          filePath: res.tempFilePath,
+          success: () => wx.showToast({ title: '已保存', icon: 'success' }),
+          fail: () => wx.showToast({ title: '保存失败', icon: 'none' })
+        });
+      }
+    });
+  },
+
+  onShare() {
+    // 通过 onShareAppMessage 触发
+  },
+
+  onShareAppMessage() {
+    return {
+      title: `加入我们的家庭：${this.data.familyInfo?.name || '日程帮'}`,
+      path: `/pages/join-family/join-family?inviteCode=${this.data.inviteCode}`
+    };
   }
 });

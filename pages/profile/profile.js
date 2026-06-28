@@ -1,28 +1,34 @@
 // pages/profile/profile.js
 const app = getApp();
+const dateUtil = require('../../utils/dateUtil');
+const avatarUtil = require('../../utils/avatarUtil');
 
 Page({
   data: {
     userInfo: null,
     familyName: '',
-    inviteCode: '',
-    memberCount: 0,
-    roleText: '未知'
+    roleLabel: '',
+    isAdmin: false,
+    stats: {
+      monthActivity: 0,
+      pickupCount: 0,
+      totalActivity: 0
+    },
+    darkMode: false
   },
 
   async onLoad() {
     await app.waitForInit();
-    this.loadUserInfo();
+    await this.loadProfile();
   },
 
   async onShow() {
     await app.waitForInit();
-    this.loadUserInfo();
+    await this.loadProfile();
   },
 
-  // 加载用户信息
-  async loadUserInfo() {
-    if (!app.globalData.familyId || !app.globalData.familyToken) return;
+  async loadProfile() {
+    if (!app.globalData.familyId) return;
     try {
       const res = await wx.cloud.callFunction({
         name: 'getFamilyMembers',
@@ -32,110 +38,121 @@ Page({
           familyToken: app.globalData.familyToken
         }
       });
-
-      if (res.result.code === 0) {
-        const { user, family, memberCount } = res.result.data;
-        const roleText = this.getRoleText(user && user.role);
-        
+      if (res.result.code === 0 && res.result.data.user) {
+        const user = (await avatarUtil.resolveAvatarUrls([{
+          ...res.result.data.user,
+          shortName: this.getShortName(res.result.data.user.name)
+        }]))[0] || res.result.data.user;
+        const roleMap = {
+          'father': '爸爸', 'mother': '妈妈',
+          'grandfather_p': '爷爷', 'grandmother_p': '奶奶',
+          'grandfather_m': '姥爷', 'grandmother_m': '姥姥',
+          'aunt': '阿姨', 'other': '其他'
+        };
         this.setData({
           userInfo: user,
-          familyName: family ? family.name : '',
-          inviteCode: family ? family.inviteCode : '',
-          memberCount,
-          roleText
+          familyName: res.result.data.family?.name || '',
+          roleLabel: roleMap[user.role] || user.role || '',
+          isAdmin: user.role === 'father' || user.role === 'mother' || user.isAdmin === true
         });
+        await this.loadStats(user._id);
       }
     } catch (err) {
-      console.error('加载用户信息失败:', err);
+      console.error('加载个人资料失败:', err);
     }
   },
 
-  // 编辑个人资料
   onEditProfile() {
-    // 可以跳转到编辑页面或弹出编辑框
-    wx.showToast({ title: '功能开发中', icon: 'none' });
+    if (this.data.userInfo) {
+      wx.navigateTo({ url: `/pages/member-edit/member-edit?id=${this.data.userInfo._id}` });
+    }
   },
 
-  // 跳转到历史归档
-  onGoArchive() {
-    wx.navigateTo({
-      url: '/pages/archive/archive'
-    });
+  onNotificationSettings() {
+    wx.showToast({ title: '通知设置开发中', icon: 'none' });
   },
 
-  // 跳转到家庭管理
-  onGoFamily() {
-    wx.switchTab({
-      url: '/pages/family/family'
-    });
+  onDarkModeChange(e) {
+    this.setData({ darkMode: e.detail.value });
+    wx.showToast({ title: '深色模式稍后开放', icon: 'none' });
   },
 
-  // 通知设置
-  onNotifySetting() {
-    wx.showToast({ title: '功能开发中', icon: 'none' });
+  onFamilyInfo() {
+    wx.switchTab({ url: '/pages/family/family' });
   },
 
-  // 关于
+  onActivityHistory() {
+    wx.navigateTo({ url: '/pages/activity-history/activity-history' });
+  },
+
+  onArchive() {
+    wx.navigateTo({ url: '/pages/archive/archive' });
+  },
+
+  onExportData() {
+    wx.showToast({ title: '导出功能开发中', icon: 'none' });
+  },
+
+  onHelp() {
+    wx.showToast({ title: '帮助中心建设中', icon: 'none' });
+  },
+
   onAbout() {
     wx.showModal({
-      title: '关于',
-      content: '家庭日程管理小程序 v1.0.0\n\n为家庭提供小孩日程管理服务',
+      title: '日程帮',
+      content: '版本 v1.2.0\n\n日程帮 · 家庭日程协同管理\n让全家人一起管理孩子的日程',
       showCancel: false
     });
   },
 
-  // 反馈建议
-  onFeedback() {
-    wx.showToast({ title: '功能开发中', icon: 'none' });
-  },
-
-  // 退出家庭
-  onLogout() {
-    wx.showModal({
-      title: '退出家庭',
-      content: '退出后将不再接收该家庭的日程安排，确定退出吗？',
-      confirmColor: '#F44336',
-      success: async (res) => {
-        if (!res.confirm) return;
-        wx.showLoading({ title: '处理中...', mask: true });
-        try {
-          // 真正删除服务端成员记录，否则按 openId 会被重新查回原家庭
-          // （旧实现只清本地缓存 + initUser，等于没退出）
-          await wx.cloud.callFunction({ name: 'leaveFamily', data: {} });
-        } catch (err) {
-          console.error('退出家庭失败:', err);
-          wx.hideLoading();
-          wx.showToast({ title: '退出失败，请重试', icon: 'none' });
-          return;
+  async loadStats(memberId) {
+    try {
+      const monthRange = dateUtil.getMonthRange(dateUtil.getToday());
+      const monthRes = await wx.cloud.callFunction({
+        name: 'getActivities',
+        data: {
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken,
+          startDate: monthRange.start,
+          endDate: monthRange.end
         }
-        // 清空全局状态与本地缓存
-        app.globalData.userInfo = null;
-        app.globalData.familyId = null;
-        app.globalData.familyToken = '';
-        app.globalData.isNewUser = true;
-        wx.clearStorageSync();
-        wx.hideLoading();
-        // 回到欢迎页重新走创建/加入家庭流程
-        wx.reLaunch({ url: '/pages/welcome/welcome' });
-      }
-    });
+      });
+      const allRes = await wx.cloud.callFunction({
+        name: 'getActivities',
+        data: {
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken
+        }
+      });
+
+      const monthActivities = monthRes.result.code === 0 ? (monthRes.result.data || []) : [];
+      const allActivities = allRes.result.code === 0 ? (allRes.result.data || []) : [];
+      const pickupCount = monthActivities.filter(activity => {
+        const assigneeIds = activity.assigneeIds || [];
+        const roles = activity.assigneeRoles || [];
+        return assigneeIds.includes(memberId) ||
+          activity.unifiedMemberId === memberId ||
+          activity.dropoffMemberId === memberId ||
+          activity.pickupMemberId === memberId ||
+          activity.dropoffAssigneeId === memberId ||
+          activity.pickupAssigneeId === memberId ||
+          roles.some(role => role.memberId === memberId);
+      }).length;
+
+      this.setData({
+        stats: {
+          monthActivity: monthActivities.length,
+          pickupCount,
+          totalActivity: allActivities.length
+        }
+      });
+    } catch (err) {
+      console.error('加载个人统计失败:', err);
+    }
   },
 
-  // 获取角色文本（与 family.js / detail.js / edit.js 保持一致）
-  getRoleText(role) {
-    const roleMap = {
-      'parent': '家长',
-      'child': '小孩',
-      'grandparent': '长辈',
-      'father': '爸爸',
-      'mother': '妈妈',
-      'grandfather_p': '爷爷',
-      'grandmother_p': '奶奶',
-      'grandfather_m': '姥爷',
-      'grandmother_m': '姥姥',
-      'aunt': '阿姨',
-      'other': '其他'
-    };
-    return roleMap[role] || role || '未知';
+  getShortName(name = '') {
+    const chars = Array.from(name || '');
+    return chars.length > 2 ? chars.slice(-2).join('') : name;
   }
 });

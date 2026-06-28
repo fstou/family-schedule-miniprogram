@@ -1,0 +1,9 @@
+{
+  "name": "getActivityHistory",
+  "version": "1.0.0",
+  "description": "获取活动历史与统计",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

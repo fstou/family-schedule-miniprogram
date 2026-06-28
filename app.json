@@ -7,22 +7,25 @@
     "pages/detail/detail",
     "pages/edit/edit",
     "pages/family/family",
+    "pages/member-approval/member-approval",
     "pages/child-edit/child-edit",
+    "pages/member-edit/member-edit",
+    "pages/activity-history/activity-history",
     "pages/archive/archive",
     "pages/profile/profile"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#4A90D9",
-    "navigationBarTitleText": "家庭日程",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#F5F5F5",
+    "navigationBarBackgroundColor": "#FAF6F0",
+    "navigationBarTitleText": "日程帮",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FAF6F0",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#999999",
-    "selectedColor": "#4A90D9",
+    "color": "#A89E92",
+    "selectedColor": "#FF7A5C",
     "backgroundColor": "#FFFFFF",
-    "borderStyle": "black",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
@@ -47,5 +50,17 @@
   "cloud": true,
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json",
-  "style": "v2"
+  "style": "v2",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于选择活动地点并回填地址"
+    },
+    "scope.userFuzzyLocation": {
+      "desc": "用于在地图选点时优先展示附近地点"
+    }
+  },
+  "requiredPrivateInfos": [
+    "chooseLocation",
+    "getFuzzyLocation"
+  ]
 }

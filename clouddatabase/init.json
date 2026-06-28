@@ -39,6 +39,16 @@
         { "fields": ["familyId"] }
       ],
       "description": "活动类型配置表"
+    },
+    {
+      "name": "activity_attendance",
+      "indexes": [
+        { "fields": ["activityId"] },
+        { "fields": ["familyId"] },
+        { "fields": ["date"] },
+        { "fields": ["activityId", "date"], "unique": true }
+      ],
+      "description": "上课记录表（v2新增，用于历史记录与状态管理）"
     }
   ],
   "presets": {

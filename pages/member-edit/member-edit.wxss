@@ -1,0 +1,64 @@
+/* pages/member-edit/member-edit.wxss */
+.page-wrap { padding: 0 40rpx 220rpx; }
+
+.edit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 0 24rpx;
+}
+
+.edit-title { font-size: 30rpx; font-weight: 700; }
+
+.avatar-display {
+  width: 176rpx;
+  height: 176rpx;
+  border-radius: 50%;
+  margin: 0 auto 16rpx;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+
+.avatar-image,
+.avatar-fallback {
+  width: 176rpx;
+  height: 176rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 64rpx;
+  font-weight: 700;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.avatar-hint {
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--primary-deep);
+  font-weight: 600;
+  margin-bottom: 40rpx;
+}
+
+.perm-row {
+  display: flex;
+  gap: 16rpx;
+}
+
+.hint-text {
+  font-size: 22rpx;
+  color: var(--text-light);
+  margin-top: 16rpx;
+  line-height: 1.5;
+}
+
+.leave-btn {
+  background: #FBD8E2;
+  color: var(--rose);
+  margin-top: 48rpx;
+}
+
+.ca-image {
+  background: var(--bg-soft);
+}

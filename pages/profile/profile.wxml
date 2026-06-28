@@ -1,73 +1,77 @@
-<!--pages/profile/profile.wxml - 个人中心页-->
-<view class="container">
-  <!-- 用户信息 -->
-  <view class="user-section card">
-    <view class="user-info">
-      <view class="user-avatar">
-        {{userInfo.name ? userInfo.name[0] : '?'}}
+<!-- pages/profile/profile.wxml -->
+<view class="page-wrap">
+  <!-- 头部 -->
+  <view class="profile-header">
+    <image class="profile-avatar profile-avatar-image" wx:if="{{userInfo && userInfo.avatarUrl}}" src="{{userInfo.avatarUrl}}" mode="aspectFill"/>
+    <view class="profile-avatar" wx:elif="{{userInfo}}" style="background: {{userInfo.color || 'rgba(255,255,255,0.25)'}};">{{userInfo.shortName || userInfo.name}}</view>
+    <view class="profile-name" wx:if="{{userInfo}}">{{userInfo.name}}</view>
+    <view class="profile-meta">{{familyName}} · {{roleLabel}} · {{isAdmin ? '管理员' : '普通成员'}}</view>
+    <view class="profile-stats">
+      <view class="ps-item">
+        <view class="ps-num">{{stats.monthActivity}}</view>
+        <view class="ps-label">本月活动</view>
       </view>
-      <view class="user-detail">
-        <text class="user-name">{{userInfo.name || '未设置'}}</text>
-        <text class="user-role">{{roleText}}</text>
+      <view class="ps-divider"></view>
+      <view class="ps-item">
+        <view class="ps-num">{{stats.pickupCount}}</view>
+        <view class="ps-label">接送次数</view>
+      </view>
+      <view class="ps-divider"></view>
+      <view class="ps-item">
+        <view class="ps-num">{{stats.totalActivity}}</view>
+        <view class="ps-label">总活动数</view>
       </view>
     </view>
-    <text class="edit-profile" bindtap="onEditProfile">编辑</text>
   </view>
 
-  <!-- 家庭信息 -->
-  <view class="info-section card">
-    <view class="info-row">
-      <text class="info-icon">👨👩👧</text>
-      <text class="info-label">家庭名称</text>
-      <text class="info-value">{{familyName || '未设置'}}</text>
-    </view>
-    <view class="info-row">
-      <text class="info-icon">🔑</text>
-      <text class="info-label">邀请码</text>
-      <text class="info-value invite-code">{{inviteCode || '暂无'}}</text>
-    </view>
-    <view class="info-row">
-      <text class="info-icon">👥</text>
-      <text class="info-label">成员数量</text>
-      <text class="info-value">{{memberCount}} 人</text>
-    </view>
+  <view class="section-title">个人</view>
+  <view class="setting-row" bindtap="onEditProfile">
+    <view class="sr-icon" style="background: var(--primary-bg); color: var(--primary-deep);">👤</view>
+    <view class="sr-label">编辑个人资料</view>
+    <view class="sr-arrow">›</view>
+  </view>
+  <view class="setting-row" bindtap="onNotificationSettings">
+    <view class="sr-icon" style="background: var(--mint-soft); color: var(--mint-deep);">🔔</view>
+    <view class="sr-label">通知设置</view>
+    <view class="sr-arrow">›</view>
+  </view>
+  <view class="setting-row">
+    <view class="sr-icon" style="background: #E8DEF7; color: #6B4BA8;">🌙</view>
+    <view class="sr-label">深色模式</view>
+    <switch checked="{{darkMode}}" color="#FF7A5C" bindchange="onDarkModeChange" />
   </view>
 
-  <!-- 功能入口 -->
-  <view class="menu-section card">
-    <view class="menu-item" bindtap="onGoArchive">
-      <text class="menu-icon">📦</text>
-      <text class="menu-text">历史归档</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view class="menu-item" bindtap="onGoFamily">
-      <text class="menu-icon">👨👩👧</text>
-      <text class="menu-text">家庭管理</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view class="menu-item" bindtap="onNotifySetting">
-      <text class="menu-icon">🔔</text>
-      <text class="menu-text">通知设置</text>
-      <text class="menu-arrow">›</text>
-    </view>
+  <view class="section-title">家庭</view>
+  <view class="setting-row" bindtap="onFamilyInfo">
+    <view class="sr-icon" style="background: #FBD8E2; color: var(--rose);">🏠</view>
+    <view class="sr-label">家庭信息</view>
+    <view class="sr-arrow">›</view>
+  </view>
+  <view class="setting-row" bindtap="onActivityHistory">
+    <view class="sr-icon" style="background: #E8DEF7; color: #6B4BA8;">📊</view>
+    <view class="sr-label">活动历史</view>
+    <view class="sr-arrow">›</view>
+  </view>
+  <view class="setting-row" bindtap="onArchive">
+    <view class="sr-icon" style="background: var(--bg-soft); color: var(--text-mid);">📦</view>
+    <view class="sr-label">活动归档</view>
+    <view class="sr-arrow">›</view>
+  </view>
+  <view class="setting-row" bindtap="onExportData">
+    <view class="sr-icon" style="background: var(--primary-bg); color: var(--primary-deep);">⬇️</view>
+    <view class="sr-label">导出数据</view>
+    <view class="sr-arrow">›</view>
   </view>
 
-  <!-- 其他 -->
-  <view class="menu-section card">
-    <view class="menu-item" bindtap="onAbout">
-      <text class="menu-icon">ℹ️</text>
-      <text class="menu-text">关于</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view class="menu-item" bindtap="onFeedback">
-      <text class="menu-icon">✉️</text>
-      <text class="menu-text">反馈建议</text>
-      <text class="menu-arrow">›</text>
-    </view>
+  <view class="section-title">关于</view>
+  <view class="setting-row" bindtap="onHelp">
+    <view class="sr-icon" style="background: var(--bg-soft); color: var(--text-mid);">❓</view>
+    <view class="sr-label">帮助中心</view>
+    <view class="sr-arrow">›</view>
   </view>
-
-  <!-- 退出家庭 -->
-  <view class="logout-section" wx:if="{{userInfo}}">
-    <button class="btn-logout" bindtap="onLogout">退出家庭</button>
+  <view class="setting-row" bindtap="onAbout">
+    <view class="sr-icon" style="background: var(--bg-soft); color: var(--text-mid);">ℹ️</view>
+    <view class="sr-label">关于日程帮</view>
+    <view class="sr-version">v1.2.0</view>
   </view>
 </view>

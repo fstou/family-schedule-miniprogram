@@ -3,57 +3,64 @@ const app = getApp();
 const dateUtil = require('../../utils/dateUtil');
 const repeatUtil = require('../../utils/repeatUtil');
 const colorUtil = require('../../utils/colorUtil');
+const constants = require('../../utils/constants');
+const avatarUtil = require('../../utils/avatarUtil');
 
 Page({
   data: {
-    currentView: 'day',    // day/week/month
-    currentDate: '',        // 当前日期 YYYY-MM-DD
-    currentChildId: '',     // 当前筛选的小孩ID，空表示全部
-    dateTitle: '',         // 日期标题（用于显示）
-    children: [],          // 小孩列表
-    activities: [],        // 当前视图的活动列表
-    weekDays: [],         // 周视图的日期数据
-    monthDays: [],        // 月视图的日期数据
-    loading: false
+    currentView: 'day',         // day/week/month
+    today: dateUtil.getToday(),
+    currentDate: '',
+    dateTitle: '',
+    familyName: '日程帮家庭',
+    memberCount: 0,
+    children: [],
+    activities: [],
+    weekDays: [],
+    monthDays: [],
+    loading: false,
+    // 过滤
+    showFilter: false,
+    filter: {
+      childIds: [],             // 选中的孩子ID，空数组=全部
+      assigneeId: '',           // 接送人ID，空=全部
+      type: '',                 // 活动类型，空=全部
+      timeRange: 'week'         // today/week/month/custom
+    },
+    familyMembers: [],          // 用于过滤面板的成员列表
+    todayStats: null            // 日视图今日概览
   },
 
   async onLoad() {
     await app.waitForInit();
-    this.setData({
-      currentDate: dateUtil.getToday()
-    });
-
-    // 检查用户是否有家庭，无家庭则引导到欢迎页
-    if (app.globalData.isNewUser && !app.globalData.familyId) {
+    const today = dateUtil.getToday();
+    this.setData({ today, currentDate: today });
+    if (!app.globalData.familyId) {
       wx.redirectTo({ url: '/pages/welcome/welcome' });
       return;
     }
-
     await this.loadChildren();
+    await this.loadFamilyMembers();
     this.loadActivities();
   },
 
   async onShow() {
     await app.waitForInit();
-    // 检查用户是否有家庭，无家庭则引导到欢迎页
-    if (app.globalData.isNewUser && !app.globalData.familyId) {
+    if (!app.globalData.familyId) {
       wx.redirectTo({ url: '/pages/welcome/welcome' });
       return;
     }
-    // 每次显示页面时刷新数据
     await this.loadChildren();
+    await this.loadFamilyMembers();
     this.loadActivities();
   },
 
   onPullDownRefresh() {
     this.loadChildren().then(() => this.loadActivities()).then(() => {
       wx.stopPullDownRefresh();
-    }).catch(() => {
-      wx.stopPullDownRefresh();
-    });
+    }).catch(() => wx.stopPullDownRefresh());
   },
 
-  // 加载小孩列表
   async loadChildren() {
     if (!app.globalData.familyId || !app.globalData.familyToken) return;
     try {
@@ -66,21 +73,49 @@ Page({
         }
       });
       if (res.result.code === 0) {
-        this.setData({ children: res.result.data });
-      } else {
-        console.warn('加载小孩列表返回异常:', res.result.msg);
-        // 如果用户未注册，引导重新初始化
-        if (res.result.msg === '用户未注册') {
-          wx.showToast({ title: '用户信息异常，请重新进入', icon: 'none' });
-        }
+        const children = await avatarUtil.resolveAvatarUrls(
+          (res.result.data || []).map(child => ({
+            ...child,
+            shortName: this.getShortName(child.name),
+            isFilterSelected: this.data.filter.childIds.includes(child._id)
+          }))
+        );
+        this.setData({ children });
       }
     } catch (err) {
       console.error('加载小孩列表失败:', err);
-      wx.showToast({ title: '加载小孩信息失败', icon: 'none' });
     }
   },
 
-  // 加载活动列表
+  async loadFamilyMembers() {
+    if (!app.globalData.familyId || !app.globalData.familyToken) return;
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'getFamilyMembers',
+        data: {
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken
+        }
+      });
+      if (res.result.code === 0 && res.result.data.members) {
+        const { family, members = [] } = res.result.data;
+        const displayMembers = await avatarUtil.resolveAvatarUrls(
+          members.map(member => ({
+            ...member,
+            shortName: this.getShortName(member.name)
+          }))
+        );
+        this.setData({
+          familyMembers: displayMembers,
+          familyName: family?.name || '日程帮家庭',
+          memberCount: displayMembers.filter(member => member.status !== 'pending').length
+        });
+      }
+    } catch (err) {
+      console.error('加载成员失败:', err);
+    }
+  },
+
   async loadActivities() {
     if (!app.globalData.familyId || !app.globalData.familyToken) {
       this.setData({ loading: false, activities: [] });
@@ -88,10 +123,9 @@ Page({
     }
     this.setData({ loading: true });
     try {
-      const { currentDate, currentChildId, currentView } = this.data;
+      const { currentDate, currentView, filter } = this.data;
       let startDate, endDate;
 
-      // 根据视图类型计算日期范围
       if (currentView === 'day') {
         startDate = currentDate;
         endDate = currentDate;
@@ -100,69 +134,105 @@ Page({
         const weekRange = dateUtil.getWeekRange(currentDate);
         startDate = weekRange.start;
         endDate = weekRange.end;
-        this.setData({ dateTitle: `${startDate} ~ ${endDate}` });
+        this.setData({ dateTitle: this.formatWeekTitle(currentDate) });
         this.buildWeekDays(startDate, endDate);
       } else if (currentView === 'month') {
         const monthRange = dateUtil.getMonthRange(currentDate);
         startDate = monthRange.start;
         endDate = monthRange.end;
-        this.setData({
-          dateTitle: `${new Date(currentDate).getFullYear()}年${dateUtil.getMonthName(currentDate)}`
-        });
+        this.setData({ dateTitle: this.formatMonthTitle(currentDate) });
         this.buildMonthDays(currentDate);
       }
 
-      // 从云数据库获取活动
       const res = await wx.cloud.callFunction({
         name: 'getActivities',
         data: {
           familyId: app.globalData.familyId,
           familyToken: app.globalData.familyToken,
           startDate,
-          endDate,
-          childId: currentChildId || null
+          endDate
         }
       });
 
       if (res.result.code === 0) {
         let activities = res.result.data;
 
-        // 处理重复活动
-        const expandedActivities = [];
+        // 展开重复活动
+        const expanded = [];
         activities.forEach(activity => {
-          if (activity.repeatType === 'none') {
-            expandedActivities.push(activity);
+          if (activity.repeatType === 'none' || !activity.repeatType) {
+            expanded.push(activity);
           } else {
             const instances = repeatUtil.expandRepeatingActivity(activity, startDate, endDate);
-            instances.forEach(instance => {
-              expandedActivities.push(instance);
-            });
+            instances.forEach(instance => expanded.push(instance));
           }
         });
 
-        // 为活动添加显示属性（childId 为空时回退到 childIds[0]）
-        const activitiesWithDisplay = expandedActivities.map(activity => ({
-          ...activity,
-          instanceDate: activity.instanceDate || activity.startDate,
-          childColor: this.getChildColor(activity.childId || (activity.childIds && activity.childIds[0]) || ''),
-          childName: this.getChildName(activity.childId || (activity.childIds && activity.childIds[0]) || ''),
-          typeColor: colorUtil.getTypeColor(activity.type),
-          typeName: activity.typeName || this.getTypeName(activity.type),
-          assignees: this.formatAssignees(activity.assigneeIds, activity.assigneeRoles)
-        }));
+        // 应用过滤
+        let filtered = expanded;
+        if (filter.childIds.length > 0) {
+          filtered = filtered.filter(a => {
+            const ids = a.childIds || (a.childId ? [a.childId] : []);
+            return ids.some(id => filter.childIds.includes(id));
+          });
+        }
+        if (filter.type) {
+          filtered = filtered.filter(a => a.type === filter.type);
+        }
+        if (filter.assigneeId) {
+          filtered = filtered.filter(a => {
+            const ids = a.assigneeIds || [];
+            const roles = a.assigneeRoles || [];
+            const dropoffId = a.dropoffMemberId || a.dropoffAssigneeId;
+            const pickupId = a.pickupMemberId || a.pickupAssigneeId;
+            const unifiedId = a.unifiedMemberId;
+            return ids.includes(filter.assigneeId) ||
+              roles.some(r => r.memberId === filter.assigneeId) ||
+              unifiedId === filter.assigneeId ||
+              dropoffId === filter.assigneeId ||
+              pickupId === filter.assigneeId;
+          });
+        }
+
+        // 添加显示属性
+        const childMap = this.data.children.reduce((map, child) => {
+          map[child._id] = child;
+          return map;
+        }, {});
+        const withDisplay = filtered.map(activity => {
+          const endTime = activity.endTime || this.calcEndTime(activity.startTime, activity.durationMin);
+          const childIds = activity.childIds || (activity.childId ? [activity.childId] : []);
+          const childNames = childIds.map(id => childMap[id]?.name).filter(Boolean).join(' · ');
+          const assignees = this.formatAssignees(activity);
+          const assigneesText = assignees.map(a => `${a.name || ''}${a.label ? ` ${a.label}` : ''}`.trim()).filter(Boolean).join(' → ');
+          return {
+            ...activity,
+            instanceDate: activity.instanceDate || activity.startDate,
+            typeColor: colorUtil.getTypeColor(activity.type),
+            typeName: activity.typeName || constants.TYPE_NAME_MAP[activity.type] || '其他',
+            typeIcon: constants.TYPE_ICON_MAP[activity.type] || '📌',
+            typeBg: constants.TYPE_BG_MAP[activity.type] || '#E8DEF7',
+            typeFg: constants.TYPE_FG_MAP[activity.type] || '#6B4BA8',
+            endTime,
+            durationText: this.formatDuration(activity.startTime, endTime),
+            assignees,
+            assigneesText,
+            childNames
+          };
+        });
 
         // 日视图按时间排序
         if (currentView === 'day') {
-          activitiesWithDisplay.sort((a, b) => a.startTime.localeCompare(b.startTime));
+          withDisplay.sort((a, b) => a.startTime.localeCompare(b.startTime));
+          this.setData({ todayStats: this.buildTodayStats(withDisplay) });
         }
 
-        this.setData({ activities: activitiesWithDisplay });
+        this.setData({ activities: withDisplay });
 
-        // 更新周视图和月视图的事件点
         if (currentView === 'week') {
-          this.updateWeekViewEvents(activitiesWithDisplay);
+          this.updateWeekViewEvents(withDisplay);
         } else if (currentView === 'month') {
-          this.updateMonthViewEvents(activitiesWithDisplay);
+          this.updateMonthViewEvents(withDisplay);
         }
       }
     } catch (err) {
@@ -173,6 +243,49 @@ Page({
     }
   },
 
+  // 计算结束时间（兼容旧数据没有 endTime）
+  calcEndTime(startTime, durationMin) {
+    if (!startTime) return '';
+    const [h, m] = startTime.split(':').map(Number);
+    const total = h * 60 + m + (durationMin || 60);
+    const eh = String(Math.floor(total / 60) % 24).padStart(2, '0');
+    const em = String(total % 60).padStart(2, '0');
+    return `${eh}:${em}`;
+  },
+
+  // 格式化时长
+  formatDuration(start, end) {
+    if (!start || !end) return '';
+    const [sh, sm] = start.split(':').map(Number);
+    const [eh, em] = end.split(':').map(Number);
+    const mins = (eh * 60 + em) - (sh * 60 + sm);
+    if (mins < 60) return `${mins}分`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m ? `${h}时${m}分` : `${h}时`;
+  },
+
+  // 日视图今日概览
+  buildTodayStats(activities) {
+    const childIds = new Set();
+    const assigneeIds = new Set();
+    activities.forEach(a => {
+      (a.childIds || (a.childId ? [a.childId] : [])).forEach(id => childIds.add(id));
+      (a.assigneeIds || []).forEach(id => assigneeIds.add(id));
+      if (a.unifiedMemberId) assigneeIds.add(a.unifiedMemberId);
+      if (a.dropoffMemberId) assigneeIds.add(a.dropoffMemberId);
+      if (a.pickupMemberId) assigneeIds.add(a.pickupMemberId);
+      if (a.dropoffAssigneeId) assigneeIds.add(a.dropoffAssigneeId);
+      if (a.pickupAssigneeId) assigneeIds.add(a.pickupAssigneeId);
+    });
+    return {
+      total: activities.length,
+      childCount: childIds.size,
+      assigneeCount: assigneeIds.size,
+      childIds: Array.from(childIds)
+    };
+  },
+
   // 切换视图
   onSwitchView(e) {
     const view = e.currentTarget.dataset.view;
@@ -180,18 +293,10 @@ Page({
     this.loadActivities();
   },
 
-  // 选择小孩筛选
-  onSelectChild(e) {
-    const childId = e.currentTarget.dataset.childId;
-    this.setData({ currentChildId: childId });
-    this.loadActivities();
-  },
-
-  // 切换到上一天/周/月
+  // 上一天/周/月
   onPrevDate() {
     const { currentDate, currentView } = this.data;
     let newDate;
-
     if (currentView === 'day') {
       newDate = dateUtil.addDays(currentDate, -1);
     } else if (currentView === 'week') {
@@ -203,16 +308,14 @@ Page({
       d.setMonth(d.getMonth() - 1);
       newDate = dateUtil.formatDate(d);
     }
-
     this.setData({ currentDate: newDate });
     this.loadActivities();
   },
 
-  // 切换到下一天/周/月
+  // 下一天/周/月
   onNextDate() {
     const { currentDate, currentView } = this.data;
     let newDate;
-
     if (currentView === 'day') {
       newDate = dateUtil.addDays(currentDate, 1);
     } else if (currentView === 'week') {
@@ -224,68 +327,116 @@ Page({
       d.setMonth(d.getMonth() + 1);
       newDate = dateUtil.formatDate(d);
     }
-
     this.setData({ currentDate: newDate });
     this.loadActivities();
   },
 
-  // 回到今天
   onToday() {
     this.setData({ currentDate: dateUtil.getToday() });
     this.loadActivities();
   },
 
-  // 点击活动卡片
   onActivityTap(e) {
     const id = e.currentTarget.dataset.id;
-    wx.navigateTo({
-      url: `/pages/detail/detail?id=${id}`
-    });
+    const date = e.currentTarget.dataset.date;
+    wx.navigateTo({ url: `/pages/detail/detail?id=${id}&date=${date || ''}` });
   },
 
-  // 添加活动 - 传递当前选中的小孩ID
   onAddActivity() {
-    const { currentChildId } = this.data;
-    let url = '/pages/edit/edit';
-    if (currentChildId) {
-      url += `?childId=${currentChildId}`;
-    }
-    wx.navigateTo({ url });
+    wx.navigateTo({ url: '/pages/edit/edit' });
   },
 
-  // 点击月视图的日期
   onDayTap(e) {
     const date = e.currentTarget.dataset.date;
-    this.setData({
-      currentDate: date,
-      currentView: 'day'
-    });
+    this.setData({ currentDate: date, currentView: 'day' });
     this.loadActivities();
   },
 
-  // 构建周视图数据
+  // ============ 过滤面板 ============
+  onShowFilter() {
+    this.setData({ showFilter: true });
+  },
+
+  onHideFilter() {
+    this.setData({ showFilter: false });
+  },
+
+  onFilterToggleChild(e) {
+    const childId = e.currentTarget.dataset.id;
+    const childIds = [...this.data.filter.childIds];
+    const idx = childIds.indexOf(childId);
+    if (idx >= 0) {
+      childIds.splice(idx, 1);
+    } else {
+      childIds.push(childId);
+    }
+    this.setData({
+      'filter.childIds': childIds,
+      children: this.withFilterChildState(this.data.children, childIds)
+    });
+  },
+
+  onFilterClearChildren() {
+    this.setData({
+      'filter.childIds': [],
+      children: this.withFilterChildState(this.data.children, [])
+    });
+  },
+
+  onFilterAssignee(e) {
+    const id = e.currentTarget.dataset.id;
+    this.setData({ 'filter.assigneeId': this.data.filter.assigneeId === id ? '' : id });
+  },
+
+  onFilterType(e) {
+    const type = e.currentTarget.dataset.type;
+    this.setData({ 'filter.type': this.data.filter.type === type ? '' : type });
+  },
+
+  onFilterTimeRange(e) {
+    this.setData({ 'filter.timeRange': e.currentTarget.dataset.range });
+  },
+
+  onFilterReset() {
+    this.setData({
+      filter: {
+        childIds: [],
+        assigneeId: '',
+        type: '',
+        timeRange: 'week'
+      },
+      children: this.withFilterChildState(this.data.children, [])
+    });
+  },
+
+  onFilterApply() {
+    this.setData({ showFilter: false });
+    this.loadActivities();
+  },
+
+  // ============ 视图构建 ============
   buildWeekDays(startDate, endDate) {
     const days = [];
     const start = new Date(startDate);
     const today = dateUtil.getToday();
+    const weekNames = ['一', '二', '三', '四', '五', '六', '日'];
 
     for (let i = 0; i < 7; i++) {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
       const dateStr = dateUtil.formatDate(d);
+      const wd = d.getDay() === 0 ? 6 : d.getDay() - 1;
       days.push({
         date: dateStr,
-        dayName: dateUtil.getWeekDayName(d).substring(1),
+        dayName: dateStr === today ? '今' : weekNames[wd],
         dayNum: d.getDate(),
         isToday: dateStr === today,
         events: []
       });
     }
-
     this.setData({ weekDays: days });
   },
 
-  // 构建月视图数据
   buildMonthDays(date) {
     const d = new Date(date);
     const year = d.getFullYear();
@@ -298,13 +449,12 @@ Page({
     startDay = startDay === 7 ? 0 : startDay;
 
     const days = [];
-
     const prevMonthLastDay = new Date(year, month, 0).getDate();
     for (let i = startDay - 1; i >= 0; i--) {
       const day = prevMonthLastDay - i;
-      const d = new Date(year, month - 1, day);
+      const pd = new Date(year, month - 1, day);
       days.push({
-        date: dateUtil.formatDate(d),
+        date: dateUtil.formatDate(pd),
         dayNum: day,
         isToday: false,
         isOtherMonth: true,
@@ -313,8 +463,8 @@ Page({
     }
 
     for (let i = 1; i <= lastDay.getDate(); i++) {
-      const d = new Date(year, month, i);
-      const dateStr = dateUtil.formatDate(d);
+      const td = new Date(year, month, i);
+      const dateStr = dateUtil.formatDate(td);
       days.push({
         date: dateStr,
         dayNum: i,
@@ -327,9 +477,9 @@ Page({
     const remaining = 7 - (days.length % 7);
     if (remaining < 7) {
       for (let i = 1; i <= remaining; i++) {
-        const d = new Date(year, month + 1, i);
+        const nd = new Date(year, month + 1, i);
         days.push({
-          date: dateUtil.formatDate(d),
+          date: dateUtil.formatDate(nd),
           dayNum: i,
           isToday: false,
           isOtherMonth: true,
@@ -337,100 +487,143 @@ Page({
         });
       }
     }
-
     this.setData({ monthDays: days });
   },
 
-  // 更新周视图的事件点
   updateWeekViewEvents(activities) {
-    const weekDays = this.data.weekDays.map(day => ({
-      ...day,
-      events: activities.filter(a => a.instanceDate === day.date)
-    }));
+    const weekDays = this.data.weekDays.map(day => {
+      const dayEvents = activities
+        .filter(a => a.instanceDate === day.date)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime))
+        .slice(0, 3)
+        .map(a => ({
+          id: a._id,
+          date: a.instanceDate,
+          time: a.startTime,
+          title: a.title,
+          color: a.typeColor
+        }));
+      const totalCount = activities.filter(a => a.instanceDate === day.date).length;
+      const moreCount = totalCount - dayEvents.length;
+      return { ...day, events: dayEvents, moreCount, totalCount };
+    });
     this.setData({ weekDays });
   },
 
-  // 更新月视图的事件点
   updateMonthViewEvents(activities) {
-    const monthDays = this.data.monthDays.map(day => ({
-      ...day,
-      events: activities.filter(a => a.instanceDate === day.date)
-    }));
+    const monthDays = this.data.monthDays.map(day => {
+      if (day.isOtherMonth) return day;
+      const dayEvents = activities.filter(a => a.instanceDate === day.date);
+      const eventBars = dayEvents.slice(0, 3).map(a => ({ color: a.typeColor }));
+      return {
+        ...day,
+        events: dayEvents,
+        eventBars,
+        eventCount: dayEvents.length
+      };
+    });
     this.setData({ monthDays });
   },
 
-  // 格式化日期标题
+  // ============ 工具方法 ============
   formatDayTitle(date) {
     const d = new Date(date);
     const today = dateUtil.getToday();
-    const tomorrow = dateUtil.addDays(today, 1);
-    const yesterday = dateUtil.addDays(today, -1);
-
-    let prefix = '';
-    if (date === today) prefix = '今天 ';
-    else if (date === tomorrow) prefix = '明天 ';
-    else if (date === yesterday) prefix = '昨天 ';
-
-    return `${prefix}${dateUtil.getWeekDayName(d)} ${d.getMonth() + 1}月${d.getDate()}日`;
+    const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+    const prefix = date === today ? '今天 · ' : '';
+    return `${prefix}${d.getMonth() + 1}月${d.getDate()}日 星期${weekdays[d.getDay()]}`;
   },
 
-  // 获取小孩标识颜色
-  getChildColor(childId) {
-    const child = this.data.children.find(c => c._id === childId);
-    return child ? child.color : '#999999';
+  formatWeekTitle(date) {
+    const d = new Date(date);
+    const month = d.getMonth() + 1;
+    const day = Math.ceil(d.getDate() / 7);
+    return `${month}月 第${day}周`;
   },
 
-  // 获取小孩名称
-  getChildName(childId) {
-    const child = this.data.children.find(c => c._id === childId);
-    return child ? child.name : '';
+  formatMonthTitle(date) {
+    const d = new Date(date);
+    return `${d.getFullYear()}年 ${d.getMonth() + 1}月`;
   },
 
-  // 格式化接送人信息
-  formatAssignees(assigneeIds, assigneeRoles) {
-    // 如果有 assigneeRoles（新的角色数据），直接使用
-    if (assigneeRoles && assigneeRoles.length > 0) {
-      return assigneeRoles.map(ar => ({
-        name: ar.name || '',
-        role: ar.role || '',
-        roleLabel: this.getRoleLabel(ar.role)
-      }));
+  formatAssignees(activity) {
+    const memberMap = this.data.familyMembers.reduce((map, member) => {
+      map[member._id] = member;
+      return map;
+    }, {});
+    const buildAssignee = (memberId, label) => {
+      const member = memberMap[memberId];
+      if (!member) return null;
+      return {
+        memberId,
+        name: member.name || '',
+        label,
+        avatarUrl: member.avatarUrl || '',
+        color: member.color || '#999',
+        shortName: member.shortName || this.getShortName(member.name)
+      };
+    };
+
+    if (activity.dropoffMemberId || activity.pickupMemberId || activity.unifiedMemberId) {
+      if (activity.sameDropoffPickup !== false) {
+        return [buildAssignee(activity.unifiedMemberId || activity.dropoffMemberId || activity.pickupMemberId, '接送')].filter(Boolean);
+      }
+      return [
+        buildAssignee(activity.dropoffMemberId, '送'),
+        buildAssignee(activity.pickupMemberId, '接')
+      ].filter(Boolean);
     }
 
-    if (!assigneeIds || assigneeIds.length === 0) return [];
+    if (activity.dropoffAssignee || activity.pickupAssignee) {
+      const same = activity.dropoffSamePerson;
+      if (same || (activity.dropoffAssignee && activity.pickupAssignee &&
+        activity.dropoffAssignee.memberId === activity.pickupAssignee.memberId)) {
+        const member = memberMap[activity.dropoffAssignee?.memberId || activity.pickupAssignee?.memberId] || {};
+        return [{
+          name: activity.dropoffAssignee?.name || activity.pickupAssignee?.name,
+          label: '接送',
+          avatarUrl: member.avatarUrl || '',
+          color: member.color || '#999',
+          shortName: member.shortName || this.getShortName(activity.dropoffAssignee?.name || activity.pickupAssignee?.name || '')
+        }];
+      }
+      return [
+        buildAssignee(activity.dropoffAssignee?.memberId, '送') || { name: activity.dropoffAssignee?.name, label: '送', shortName: this.getShortName(activity.dropoffAssignee?.name || '') },
+        buildAssignee(activity.pickupAssignee?.memberId, '接') || { name: activity.pickupAssignee?.name, label: '接', shortName: this.getShortName(activity.pickupAssignee?.name || '') }
+      ].filter(a => a.name);
+    }
 
-    // 旧数据兼容：只有 assigneeIds 的情况
-    return assigneeIds.map(id => ({
-      name: '',
-      role: '',
-      roleLabel: '已安排'
+    // 兼容旧数据 assigneeRoles
+    if (activity.assigneeRoles && activity.assigneeRoles.length > 0) {
+      return activity.assigneeRoles.map(ar => {
+        const assignee = buildAssignee(ar.memberId, constants.ROLE_LABEL_MAP[ar.role] || ar.role || '') || {};
+        return {
+          ...assignee,
+          name: ar.name || assignee.name || '',
+          label: constants.ROLE_LABEL_MAP[ar.role] || ar.role || '',
+          shortName: assignee.shortName || this.getShortName(ar.name || '')
+        };
+      });
+    }
+
+    // 兼容旧数据 assigneeIds
+    if (activity.assigneeIds && activity.assigneeIds.length > 0) {
+      const assignees = activity.assigneeIds.map(id => buildAssignee(id, '接送')).filter(Boolean);
+      return assignees.length > 0 ? assignees : [{ name: '', label: '已安排' }];
+    }
+
+    return [];
+  },
+
+  getShortName(name = '') {
+    const chars = Array.from(name);
+    return chars.length > 2 ? chars.slice(-2).join('') : name;
+  },
+
+  withFilterChildState(children, selectedChildIds = this.data.filter.childIds) {
+    return (children || []).map(child => ({
+      ...child,
+      isFilterSelected: selectedChildIds.includes(child._id)
     }));
-  },
-
-  // 获取角色中文标签
-  getRoleLabel(role) {
-    const ROLE_LABEL_MAP = {
-      'father': '爸爸',
-      'mother': '妈妈',
-      'grandfather_p': '爷爷',
-      'grandmother_p': '奶奶',
-      'grandfather_m': '姥爷',
-      'grandmother_m': '姥姥',
-      'aunt': '阿姨',
-      'other': '其他'
-    };
-    return ROLE_LABEL_MAP[role] || role || '';
-  },
-
-  // 获取活动类型中文名
-  getTypeName(type) {
-    const typeMap = {
-      'school': '上学/放学',
-      'class': '辅导课',
-      'interest': '兴趣班',
-      'family': '家庭活动',
-      'other': '其他'
-    };
-    return typeMap[type] || '其他';
   }
 });

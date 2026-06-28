@@ -1,0 +1,9 @@
+{
+  "name": "updateAttendanceStatus",
+  "version": "1.0.0",
+  "description": "更新某次上课的出席状态",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

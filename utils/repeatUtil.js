@@ -28,6 +28,7 @@ function advanceDate(date, repeatType, repeatDays, anchorDom) {
         }
         return nextDate;
       }
+      // repeatDays 为空时默认推进 7 天（上层应已拦截，此处为防御性兜底）
       d.setDate(d.getDate() + 7);
       break;
     case 'monthly': {
@@ -77,6 +78,19 @@ function expandRepeatingActivity(activity, startDate, endDate) {
     return instances;
   }
 
+  if (activity.repeatType === 'custom') {
+    (activity.selectedDates || [])
+      .filter(date => date >= startDate && date <= endDate)
+      .sort()
+      .forEach(date => {
+        instances.push({
+          ...activity,
+          instanceDate: date
+        });
+      });
+    return instances;
+  }
+
   // 重复活动
   let current = new Date(activity.startDate);
   const end = new Date(activity.endDate || '2099-12-31');
@@ -92,7 +106,9 @@ function expandRepeatingActivity(activity, startDate, endDate) {
         instanceDate: currentStr
       });
     }
-    current = advanceDate(current, activity.repeatType, activity.repeatDays, anchorDom);
+    const next = advanceDate(current, activity.repeatType, activity.repeatDays, anchorDom);
+    if (next <= current) break;
+    current = next;
   }
 
   return instances;
@@ -136,6 +152,8 @@ function matchesRepeatRule(date, activity) {
     case 'weekly':
       const day = d.getDay() === 0 ? 7 : d.getDay();
       return activity.repeatDays && activity.repeatDays.includes(day);
+    case 'custom':
+      return activity.selectedDates && activity.selectedDates.includes(date);
     case 'monthly':
       return d.getDate() === start.getDate();
     default:

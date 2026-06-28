@@ -18,6 +18,16 @@ exports.main = async (event, context) => {
       return { code: -1, msg: '无权访问该家庭数据' };
     }
 
+    // 通过 openId 二次校验调用者确实属于该家庭
+    const wxContext = cloud.getWXContext();
+    const openId = wxContext.OPENID;
+    const callerRes = await db.collection('family_members')
+      .where({ familyId, openId })
+      .get();
+    if (callerRes.data.length === 0) {
+      return { code: -1, msg: '无权访问该家庭数据' };
+    }
+
     // 构建基础查询条件
     const baseCondition = {
       familyId,
@@ -95,7 +105,6 @@ exports.main = async (event, context) => {
     return {
       code: -1,
       msg: '服务器错误',
-      error: err.message
     };
   }
 };

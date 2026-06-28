@@ -1,215 +1,285 @@
-/* pages/family/family.wxss - 家庭成员管理页样式 */
+/* pages/family/family.wxss */
+.page-wrap { padding: 0 40rpx 220rpx; }
 
-.container {
-  min-height: 100vh;
-  background-color: var(--bg-primary);
-  padding-bottom: 40rpx;
-}
-
-/* 家庭信息 */
-.family-info {
-  background-color: var(--bg-white);
-  padding: 30rpx;
-  margin: 20rpx;
-  border-radius: 16rpx;
-  box-shadow: var(--shadow);
-}
-
-.family-name {
-  font-size: 36rpx;
-  font-weight: bold;
-  color: var(--text-primary);
-  margin-bottom: 16rpx;
-}
-
-.family-code {
-  display: flex;
-  align-items: center;
-  font-size: 28rpx;
-  color: var(--text-secondary);
-}
-
-.family-code .code {
-  font-weight: bold;
-  color: var(--primary-color);
-  margin: 0 16rpx;
-  font-size: 32rpx;
-  letter-spacing: 4rpx;
-}
-
-.copy-btn {
-  color: var(--primary-color);
-  font-size: 24rpx;
-  padding: 8rpx 16rpx;
-  border: 1rpx solid var(--primary-color);
-  border-radius: 20rpx;
-}
-
-/* 区块 */
-.section {
-  background-color: var(--bg-white);
-  margin: 20rpx;
-  border-radius: 16rpx;
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-.section-header {
+.top-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 24rpx 30rpx;
-  border-bottom: 1rpx solid var(--border-color);
+  padding: 16rpx 0 24rpx;
 }
 
-.section-title {
-  font-size: 30rpx;
-  font-weight: bold;
-  color: var(--text-primary);
+.title-sub { font-size: 24rpx; color: var(--text-light); }
+
+.family-overview {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
+  border-radius: var(--r-lg);
+  padding: 32rpx;
+  color: #fff;
+  margin-bottom: 24rpx;
 }
 
-.add-btn {
-  color: var(--primary-color);
-  font-size: 28rpx;
-  font-weight: bold;
+.overview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-/* 成员列表 */
-.member-list {
-  padding: 0 30rpx;
+.overview-label { font-size: 22rpx; opacity: 0.9; }
+.overview-code {
+  font-size: 48rpx;
+  font-weight: 800;
+  letter-spacing: 8rpx;
+  margin-top: 8rpx;
+  font-family: 'SF Mono', Menlo, monospace;
 }
 
-.member-item {
+.overview-copy {
+  background: rgba(255,255,255,0.25);
+  color: #fff;
+}
+
+.overview-stats {
+  display: flex;
+  gap: 32rpx;
+  margin-top: 28rpx;
+  padding-top: 28rpx;
+  border-top: 1rpx solid rgba(255,255,255,0.2);
+}
+
+.stat { flex: 1; }
+
+.stat-num {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.stat-num.pending { color: #FFE082; }
+
+.stat-label { font-size: 22rpx; opacity: 0.85; }
+
+.approval-entry {
+  background: #FFF3D6;
+  border-radius: var(--r-md);
+  padding: 24rpx;
+  margin-bottom: 24rpx;
   display: flex;
   align-items: center;
-  padding: 24rpx 0;
-  border-bottom: 1rpx solid var(--border-color);
+  gap: 20rpx;
 }
 
-.member-item:last-child {
-  border-bottom: none;
+.ae-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 12rpx;
+  background: var(--yellow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 32rpx;
 }
 
-.member-avatar {
+.ae-info { flex: 1; min-width: 0; }
+.ae-title { font-size: 26rpx; font-weight: 600; color: #B07A0A; }
+.ae-names { font-size: 22rpx; color: #B07A0A; opacity: 0.7; margin-top: 4rpx; }
+
+.ae-arrow { color: #B07A0A; font-size: 32rpx; }
+
+.mi-arrow { color: var(--text-light); font-size: 32rpx; }
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  margin: 32rpx 0 16rpx;
+}
+
+.section-title-inline {
+  margin: 0;
+}
+
+.section-action-btn {
+  flex: 0 0 auto;
+  min-height: 52rpx;
+  padding: 0 22rpx;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 800;
+  box-shadow: var(--shadow-primary);
+}
+
+.member-avatar-image {
+  background: var(--bg-soft);
+}
+
+.family-child-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20rpx;
+  margin-bottom: 24rpx;
+}
+
+.family-child-card {
+  min-width: 0;
+  min-height: 120rpx;
+  padding: 24rpx;
+  border-radius: var(--r-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  box-sizing: border-box;
+}
+
+.family-child-avatar {
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  color: #FFFFFF;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 800;
+}
+
+.family-child-avatar-image {
+  background: var(--bg-soft);
+}
+
+.family-child-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.family-child-name {
+  font-size: 30rpx;
+  line-height: 1.25;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.family-child-meta {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--text-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-child-note {
+  padding: 28rpx 24rpx;
+  margin-bottom: 24rpx;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.58);
+  color: var(--text-light);
+  font-size: 24rpx;
+  text-align: center;
+}
+
+.inline-child-form {
+  padding: 30rpx 32rpx 32rpx;
+  border: 3rpx dashed var(--primary);
+  border-radius: var(--r-lg);
+  background: var(--primary-bg);
+  box-sizing: border-box;
+}
+
+.child-form-field {
+  min-width: 0;
+  margin-bottom: 26rpx;
+}
+
+.child-form-field:last-of-type {
+  margin-bottom: 0;
+}
+
+.child-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20rpx;
+}
+
+.child-field-label {
+  margin-bottom: 14rpx;
+  color: var(--text-mid);
+  font-size: 26rpx;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.child-field-input {
+  width: 100%;
+  height: 84rpx;
+  min-height: 84rpx;
+  padding: 0 24rpx;
+  border: 2rpx solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: #fff;
+  color: var(--text);
+  caret-color: var(--primary);
+  font-size: 28rpx;
+  line-height: 84rpx;
+  box-sizing: border-box;
+}
+
+.child-color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22rpx;
+  padding-top: 4rpx;
+}
+
+.child-color-swatch {
+  width: 68rpx;
+  height: 68rpx;
+  padding: 6rpx;
+  border: 4rpx solid transparent;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.child-color-swatch.selected {
+  border-color: var(--text);
+  background: #fff;
+}
+
+.child-color-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.btn-add-child-inline {
+  height: 74rpx;
+  margin-top: 30rpx;
+  border-radius: var(--r-pill);
+  background: var(--bg-soft);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
-  margin-right: 20rpx;
+  font-weight: 800;
 }
 
-.member-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.member-name {
-  font-size: 30rpx;
-  color: var(--text-primary);
-  margin-bottom: 4rpx;
-}
-
-.member-detail {
-  font-size: 24rpx;
-  color: var(--text-hint);
-}
-
-.member-role {
-  font-size: 24rpx;
-  color: var(--text-hint);
-}
-
-.member-badge {
-  font-size: 22rpx;
-  color: var(--primary-color);
-  border: 1rpx solid var(--primary-color);
-  padding: 4rpx 16rpx;
-  border-radius: 20rpx;
-}
-
-.member-arrow {
-  font-size: 36rpx;
-  color: var(--text-hint);
-  margin-left: 16rpx;
-}
-
-.empty-tip {
-  padding: 40rpx 30rpx;
-  text-align: center;
-  color: var(--text-hint);
-  font-size: 26rpx;
-}
-
-/* 加入家庭按钮 */
-.join-section {
-  padding: 60rpx 20rpx 40rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 24rpx;
-}
-
-.no-family-tip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 20rpx;
-}
-
-.no-family-icon {
-  font-size: 80rpx;
-  margin-bottom: 16rpx;
-}
-
-.no-family-text {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #333333;
-  margin-bottom: 8rpx;
-}
-
-.no-family-desc {
-  font-size: 24rpx;
-  color: #999999;
-}
-
-.btn-join, .btn-create {
-  border-radius: 12rpx;
-  font-size: 32rpx;
-  padding: 24rpx 0;
-  width: 100%;
-}
-
-.btn-create {
-  background-color: #4A90D9;
-  color: #FFFFFF;
-  border: none;
-}
-
-.btn-create::after {
-  border: none;
-}
-
-.btn-join {
-  background-color: #FFFFFF;
-  color: #4A90D9;
-  border: 2rpx solid #4A90D9;
-}
-
-.btn-join::after {
-  border: none;
-}
-
-/* 成员头像图片 */
-.member-avatar-img {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 50%;
-  margin-right: 20rpx;
-  flex-shrink: 0;
+.btn-add-child-inline.disabled {
+  opacity: 0.58;
 }

@@ -1,41 +1,82 @@
-<!--pages/join-family/join-family.wxml - 加入家庭-->
-<view class="join-container">
-  <view class="section-card">
-    <view class="section-title">加入家庭</view>
-    <view class="section-desc">输入家庭成员分享的邀请码即可加入</view>
+<!-- pages/join-family/join-family.wxml -->
+<view class="page-wrap">
+  <view class="page-header">
+    <view class="page-title">{{mode === 'invite' ? '邀请家人' : '加入家庭'}}</view>
+  </view>
 
-    <!-- 邀请码输入 -->
-    <view class="form-field">
-      <text class="field-label">邀请码 <text class="required">*</text></text>
-      <input class="field-input code-input" placeholder="请输入6位邀请码"
-             placeholder-style="color:#999999;"
-             value="{{inviteCode}}" bindinput="onInputCode"
-             maxlength="6" adjust-position="{{true}}"/>
+  <!-- 邀请模式 -->
+  <block wx:if="{{mode === 'invite'}}">
+    <view class="invite-hero">
+      <view class="hero-icon">💌</view>
+      <view class="hero-title">扫一扫，加入家庭</view>
+      <view class="hero-sub">用日程帮，让全家一起管孩子日程</view>
     </view>
 
-    <!-- 姓名输入 -->
-    <view class="form-field">
-      <text class="field-label">您的姓名 <text class="required">*</text></text>
-      <input class="field-input" placeholder="请输入您的姓名"
-             placeholder-style="color:#999999;"
-             value="{{name}}" bindinput="onInputName"
-             maxlength="10" adjust-position="{{true}}"/>
+    <view class="qr-card">
+      <image wx:if="{{qrCodeUrl}}" src="{{qrCodeUrl}}" class="qr-img" mode="aspectFit"></image>
+      <view wx:else class="qr-placeholder">二维码加载中...</view>
+      <view class="qr-tip" wx:if="{{familyInfo}}">扫描二维码加入 "{{familyInfo.name}}"</view>
+
+      <view class="invite-code-box">
+        <view>
+          <view class="code-label">家庭邀请码</view>
+          <view class="code">{{inviteCode}}</view>
+        </view>
+        <view class="btn btn-primary btn-sm" bindtap="onCopyCode">复制</view>
+      </view>
     </view>
 
-    <!-- 角色选择 -->
-    <view class="form-field">
-      <text class="field-label">您的身份 <text class="required">*</text></text>
-      <view class="role-options">
-        <view class="role-option {{role === item.value ? 'selected' : ''}}"
-              wx:for="{{roleOptions}}" wx:key="value"
-              bindtap="onSelectRole" data-role="{{item.value}}">
-          <text>{{item.label}}</text>
+    <view class="action-row">
+      <button class="btn btn-ghost btn-block btn-sm" bindtap="onSaveImage">保存图片</button>
+      <button class="btn btn-ghost btn-block btn-sm" open-type="share">分享给家人</button>
+    </view>
+
+    <view class="card tip-card">
+      <view class="tip-icon">💡</view>
+      <view>
+        <view class="tip-title">如何邀请家人？</view>
+        <view class="tip-desc">
+          1. 让家人微信扫码或输入邀请码
+          2. 家人打开小程序选择"加入家庭"
+          3. 输入邀请码并选择自己的角色
+          4. 管理员审核通过后即可加入
         </view>
       </view>
     </view>
-  </view>
+  </block>
 
-  <button class="btn-join" bindtap="onJoin" disabled="{{isJoining}}">
-    {{isJoining ? '加入中...' : '加入家庭'}}
-  </button>
+  <!-- 加入模式 -->
+  <block wx:else>
+    <view class="form-group">
+      <view class="form-label">家庭邀请码</view>
+      <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入 6 位邀请码" value="{{inviteCode}}" bindinput="onInputCode" maxlength="6" />
+    </view>
+
+    <view class="form-group">
+      <view class="form-label">你的姓名</view>
+      <input class="form-input" cursor-color="#FF7A5C" placeholder="家人怎么称呼你" value="{{name}}" bindinput="onInputName" />
+    </view>
+
+    <view class="form-group">
+      <view class="form-label">你的角色</view>
+      <view class="pill-options">
+        <view class="p-opt {{role === item.value ? 'active-primary' : ''}}"
+              wx:for="{{roleOptions}}" wx:key="value"
+              bindtap="onSelectRole" data-role="{{item.value}}">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="form-group">
+      <view class="form-label">申请说明（选填）</view>
+      <input class="form-input" cursor-color="#FF7A5C" placeholder="例如：我是孩子的姑姑" value="{{message}}" bindinput="onInputMessage" />
+    </view>
+
+    <view class="notice-card">
+      <view class="notice-icon">⏳</view>
+      <view class="notice-text">提交后需等待家庭管理员审核通过才能加入</view>
+    </view>
+
+    <view class="btn btn-primary btn-block" bindtap="onJoin" wx:if="{{!isJoining}}">申请加入</view>
+    <view class="btn btn-primary btn-block" wx:else>提交中...</view>
+  </block>
 </view>

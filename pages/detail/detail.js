@@ -2,35 +2,37 @@
 const app = getApp();
 const colorUtil = require('../../utils/colorUtil');
 const repeatUtil = require('../../utils/repeatUtil');
-
-// 系统预置角色
-const ROLE_LABEL_MAP = {
-  'father': '爸爸',
-  'mother': '妈妈',
-  'grandfather_p': '爷爷',
-  'grandmother_p': '奶奶',
-  'grandfather_m': '姥爷',
-  'grandmother_m': '姥姥',
-  'aunt': '阿姨',
-  'other': '其他'
-};
+const constants = require('../../utils/constants');
+const avatarUtil = require('../../utils/avatarUtil');
 
 Page({
   data: {
     activityId: '',
     activity: null,
-    children: [],          // 关联的小孩列表
-    assignees: [],         // 接送人信息
+    children: [],
+    assignees: [],
     typeName: '',
+    typeIcon: '',
     typeColor: '',
+    typeBg: '',
+    typeFg: '',
     repeatText: '',
-    loading: true
+    loading: true,
+    // 进度统计
+    progress: null,
+    // 历史记录
+    historyList: [],
+    // 当前查看日期
+    currentDate: ''
   },
 
   async onLoad(options) {
     await app.waitForInit();
     if (options.id) {
-      this.setData({ activityId: options.id });
+      this.setData({
+        activityId: options.id,
+        currentDate: options.date || ''
+      });
       this.loadActivity(options.id);
     }
   },
@@ -42,7 +44,6 @@ Page({
     }
   },
 
-  // 加载活动详情
   async loadActivity(id) {
     if (!app.globalData.familyId || !app.globalData.familyToken) return;
     this.setData({ loading: true });
@@ -59,77 +60,73 @@ Page({
       if (res.result.code === 0 && res.result.data.length > 0) {
         const activity = res.result.data[0];
         const typeColor = colorUtil.getTypeColor(activity.type);
-        const typeName = activity.typeName || this.getTypeName(activity.type);
+        const typeName = activity.typeName || constants.TYPE_NAME_MAP[activity.type] || '其他';
+        const typeIcon = constants.TYPE_ICON_MAP[activity.type] || '📌';
+        const typeBg = constants.TYPE_BG_MAP[activity.type] || '#E8DEF7';
+        const typeFg = constants.TYPE_FG_MAP[activity.type] || '#6B4BA8';
         const repeatText = repeatUtil.getRepeatText(activity.repeatType, activity.repeatDays);
 
-        // 获取关联的小孩列表（支持 childIds 数组和旧 childId）
+        let allChildren = [];
+        let familyMembers = [];
+        try {
+          const familyRes = await wx.cloud.callFunction({
+            name: 'getFamilyMembers',
+            data: {
+              familyId: app.globalData.familyId,
+              familyToken: app.globalData.familyToken
+            }
+          });
+          if (familyRes.result.code === 0) {
+            allChildren = await avatarUtil.resolveAvatarUrls(
+              (familyRes.result.data.children || []).map(child => ({
+                ...child,
+                shortName: this.getShortName(child.name)
+              }))
+            );
+            familyMembers = await avatarUtil.resolveAvatarUrls(
+              (familyRes.result.data.members || []).map(member => ({
+                ...member,
+                shortName: this.getShortName(member.name)
+              }))
+            );
+          }
+        } catch (e) {
+          console.error('获取家庭成员失败:', e);
+        }
+
+        // 关联孩子
         let childIds = activity.childIds || [];
         if (childIds.length === 0 && activity.childId) {
           childIds = [activity.childId];
         }
+        const childMap = {};
+        allChildren.forEach(c => { childMap[c._id] = c; });
+        const children = childIds.map(cid => childMap[cid]).filter(Boolean);
 
-        const children = [];
-        for (let i = 0; i < childIds.length; i++) {
-          try {
-            const childRes = await wx.cloud.callFunction({
-              name: 'getFamilyMembers',
-              data: {
-                type: 'child',
-                childId: childIds[i],
-                familyId: app.globalData.familyId,
-                familyToken: app.globalData.familyToken
-              }
-            });
-            if (childRes.result.code === 0 && childRes.result.data) {
-              children.push(childRes.result.data);
-            }
-          } catch (e) {
-            console.error('获取小孩信息失败:', e);
-          }
-        }
+        // 接送人信息
+        const assignees = this.formatAssignees(activity, familyMembers);
 
-        // 获取接送人信息（新格式：assigneeRoles）
-        let assignees = [];
-        if (activity.assigneeRoles && activity.assigneeRoles.length > 0) {
-          assignees = activity.assigneeRoles.map(ar => ({
-            name: ar.name || '',
-            role: ar.role || '',
-            roleLabel: ROLE_LABEL_MAP[ar.role] || ar.role || '其他'
-          }));
-        } else if (activity.assigneeIds && activity.assigneeIds.length > 0) {
-          // 旧数据兼容
-          try {
-            const memberRes = await wx.cloud.callFunction({
-              name: 'getFamilyMembers',
-              data: {
-                memberIds: activity.assigneeIds,
-                familyId: app.globalData.familyId,
-                familyToken: app.globalData.familyToken
-              }
-            });
-            if (memberRes.result.code === 0) {
-              assignees = memberRes.result.data.map(m => ({
-                name: m.name || '',
-                role: m.role || '',
-                roleLabel: ROLE_LABEL_MAP[m.role] || m.role || '其他'
-              }));
-            }
-          } catch (e) {
-            console.error('获取接送人信息失败:', e);
-          }
-        }
+        // 进度统计
+        const progress = this.buildProgress(activity);
 
         this.setData({
           activity,
           children,
           assignees,
           typeName,
+          typeIcon,
           typeColor,
+          typeBg,
+          typeFg,
           repeatText,
+          progress,
           loading: false
         });
 
         wx.setNavigationBarTitle({ title: activity.title });
+
+        // 加载历史记录
+        this.loadAttendanceHistory(activity);
       }
     } catch (err) {
       console.error('加载活动详情失败:', err);
@@ -138,19 +135,226 @@ Page({
     }
   },
 
-  // 编辑活动
-  onEdit() {
-    wx.navigateTo({
-      url: `/pages/edit/edit?id=${this.data.activityId}`
+  // 加载上课历史
+  async loadAttendanceHistory(activity) {
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'getActivityHistory',
+        data: {
+          activityId: this.data.activityId,
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken,
+          mode: 'instances'
+        }
+      });
+      if (res.result.code === 0) {
+        const list = (res.result.data || []).map(item => ({
+          ...item,
+          statusInfo: constants.ATTENDANCE_STATUS[item.status] || constants.ATTENDANCE_STATUS.pending,
+          dayNum: new Date(item.date).getDate(),
+          monthStr: `${new Date(item.date).getMonth() + 1}月`,
+          sessionLabel: item.sessionNo ? `第 ${item.sessionNo} 节` : ''
+        }));
+        this.setData({ historyList: list });
+      }
+    } catch (err) {
+      console.error('加载历史失败:', err);
+    }
+  },
+
+  // 构建进度统计
+  buildProgress(activity) {
+    if (!activity.totalSessions) return null;
+    const done = activity.completedSessions || 0;
+    const leave = activity.leaveSessions || 0;
+    const total = activity.totalSessions;
+    const left = Math.max(0, total - done);
+    const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+    return { total, done, leave, left, percent };
+  },
+
+  formatAssignees(activity, familyMembers = []) {
+    const memberMap = familyMembers.reduce((map, member) => {
+      map[member._id] = member;
+      return map;
+    }, {});
+    const buildAssignee = (memberId, label) => {
+      const member = memberMap[memberId];
+      if (!member) return null;
+      return {
+        memberId,
+        name: member.name || '',
+        label,
+        avatarUrl: member.avatarUrl || '',
+        color: member.color || '#999',
+        shortName: member.shortName || this.getShortName(member.name)
+      };
+    };
+
+    if (activity.dropoffMemberId || activity.pickupMemberId || activity.unifiedMemberId) {
+      if (activity.sameDropoffPickup !== false) {
+        return [buildAssignee(activity.unifiedMemberId || activity.dropoffMemberId || activity.pickupMemberId, '接送')].filter(Boolean);
+      }
+      return [
+        buildAssignee(activity.dropoffMemberId, '送'),
+        buildAssignee(activity.pickupMemberId, '接')
+      ].filter(Boolean);
+    }
+
+    if (activity.dropoffAssignee || activity.pickupAssignee) {
+      const same = activity.sameDropoffPickup;
+      if (same) {
+        const member = memberMap[activity.dropoffAssignee?.memberId || activity.pickupAssignee?.memberId] || {};
+        return [{
+          name: activity.dropoffAssignee?.name || activity.pickupAssignee?.name,
+          label: '接送',
+          avatarUrl: member.avatarUrl || '',
+          color: member.color || '#999',
+          shortName: member.shortName || this.getShortName(activity.dropoffAssignee?.name || activity.pickupAssignee?.name || '')
+        }];
+      }
+      return [
+        buildAssignee(activity.dropoffAssignee?.memberId, '送') || { name: activity.dropoffAssignee?.name, label: '送', shortName: this.getShortName(activity.dropoffAssignee?.name || '') },
+        buildAssignee(activity.pickupAssignee?.memberId, '接') || { name: activity.pickupAssignee?.name, label: '接', shortName: this.getShortName(activity.pickupAssignee?.name || '') }
+      ].filter(a => a.name);
+    }
+
+    if (activity.assigneeRoles && activity.assigneeRoles.length > 0) {
+      return activity.assigneeRoles.map(ar => {
+        const assignee = buildAssignee(ar.memberId, constants.ROLE_LABEL_MAP[ar.role] || ar.role || '') || {};
+        return {
+          ...assignee,
+          name: ar.name || assignee.name || '',
+          label: constants.ROLE_LABEL_MAP[ar.role] || ar.role || '',
+          shortName: assignee.shortName || this.getShortName(ar.name || '')
+        };
+      });
+    }
+
+    if (activity.assigneeIds && activity.assigneeIds.length > 0) {
+      const assignees = activity.assigneeIds.map(id => buildAssignee(id, '接送')).filter(Boolean);
+      return assignees.length > 0 ? assignees : [{ name: '', label: '已安排' }];
+    }
+
+    return [];
+  },
+
+  onLocationTap() {
+    const hasMapPoint = this.hasMapPoint();
+    const itemList = hasMapPoint ? ['打开地图导航', '复制地址'] : ['复制地址'];
+    wx.showActionSheet({
+      itemList,
+      success: (res) => {
+        if (hasMapPoint && res.tapIndex === 0) {
+          this.confirmOpenLocation();
+          return;
+        }
+        this.copyLocationText();
+      },
+      fail: (err) => {
+        if (err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
+        console.error('地点操作失败:', err);
+      }
     });
   },
 
-  // 删除活动
+  hasMapPoint() {
+    const activity = this.data.activity || {};
+    const latitude = Number(activity.latitude);
+    const longitude = Number(activity.longitude);
+    return Number.isFinite(latitude) && Number.isFinite(longitude);
+  },
+
+  getLocationInfo() {
+    const activity = this.data.activity || {};
+    const name = (activity.locationName || activity.institution || activity.address || '活动地点').trim();
+    const address = (activity.address || activity.institution || name).trim();
+    return {
+      name,
+      address,
+      latitude: Number(activity.latitude),
+      longitude: Number(activity.longitude)
+    };
+  },
+
+  confirmOpenLocation() {
+    const location = this.getLocationInfo();
+    wx.showModal({
+      title: '打开地图导航',
+      content: `是否用地图打开“${location.name}”？`,
+      confirmText: '打开',
+      cancelText: '取消',
+      confirmColor: '#FF7A5C',
+      success: (modalRes) => {
+        if (modalRes.confirm) {
+          this.openSelectedLocation();
+        }
+      }
+    });
+  },
+
+  openSelectedLocation() {
+    if (!this.hasMapPoint()) {
+      wx.showToast({ title: '暂无地图位置', icon: 'none' });
+      return;
+    }
+    const location = this.getLocationInfo();
+    wx.openLocation({
+      latitude: location.latitude,
+      longitude: location.longitude,
+      name: location.name,
+      address: location.address,
+      scale: 16,
+      fail: (err) => {
+        console.error('打开地图失败:', err);
+        wx.showToast({ title: '打开地图失败', icon: 'none' });
+      }
+    });
+  },
+
+  copyLocationText() {
+    const location = this.getLocationInfo();
+    const data = [location.name, location.address]
+      .filter(Boolean)
+      .filter((item, index, arr) => arr.indexOf(item) === index)
+      .join('\n');
+    wx.setClipboardData({
+      data,
+      success: () => {
+        if (!this.hasMapPoint()) return;
+        wx.showModal({
+          title: '地址已复制',
+          content: '是否继续用地图打开该地点？',
+          confirmText: '打开地图',
+          cancelText: '不用',
+          confirmColor: '#FF7A5C',
+          success: (modalRes) => {
+            if (modalRes.confirm) {
+              this.openSelectedLocation();
+            }
+          }
+        });
+      },
+      fail: (err) => {
+        console.error('复制地址失败:', err);
+        wx.showToast({ title: '复制失败', icon: 'none' });
+      }
+    });
+  },
+
+  onEdit() {
+    wx.navigateTo({ url: `/pages/edit/edit?id=${this.data.activityId}` });
+  },
+
+  onBack() {
+    wx.navigateBack();
+  },
+
   onDelete() {
     wx.showModal({
       title: '确认删除',
       content: '确定要删除这个活动吗？',
-      confirmColor: '#F44336',
+      confirmColor: '#E8587C',
       success: async (modalRes) => {
         if (modalRes.confirm) {
           try {
@@ -160,13 +364,12 @@ Page({
                 id: this.data.activityId,
                 mode: 'all',
                 familyId: app.globalData.familyId,
-                familyToken: app.globalData.familyToken,
-                memberId: app.globalData.userInfo ? app.globalData.userInfo._id : ''
+                familyToken: app.globalData.familyToken
               }
             });
             if (delRes.result.code === 0) {
               wx.showToast({ title: '删除成功', icon: 'success' });
-              setTimeout(() => { wx.navigateBack(); }, 1500);
+              setTimeout(() => wx.navigateBack(), 1500);
             }
           } catch (err) {
             console.error('删除失败:', err);
@@ -177,15 +380,44 @@ Page({
     });
   },
 
-  // 获取活动类型中文名
-  getTypeName(type) {
-    const typeMap = {
-      'school': '上学/放学',
-      'class': '辅导课',
-      'interest': '兴趣班',
-      'family': '家庭活动',
-      'other': '其他'
-    };
-    return typeMap[type] || '其他';
+  // 修改某次上课状态
+  onChangeStatus(e) {
+    const instanceId = e.currentTarget.dataset.id;
+    const status = e.currentTarget.dataset.status;
+    const self = this;
+
+    wx.showActionSheet({
+      itemList: ['正常上课', '请假', '已补课', '待上课'],
+      success: async (res) => {
+        const statusMap = ['done', 'leave', 'makeup', 'pending'];
+        const newStatus = statusMap[res.tapIndex];
+        try {
+          const r = await wx.cloud.callFunction({
+            name: 'updateAttendanceStatus',
+            data: {
+              instanceId,
+              activityId: self.data.activityId,
+              status: newStatus,
+              familyId: app.globalData.familyId,
+              familyToken: app.globalData.familyToken
+            }
+          });
+          if (r.result.code === 0) {
+            wx.showToast({ title: '已更新', icon: 'success' });
+            self.loadActivity(self.data.activityId);
+          } else {
+            wx.showToast({ title: r.result.msg || '更新失败', icon: 'none' });
+          }
+        } catch (err) {
+          console.error('更新状态失败:', err);
+          wx.showToast({ title: '更新失败', icon: 'none' });
+        }
+      }
+    });
+  },
+
+  getShortName(name = '') {
+    const chars = Array.from(name || '');
+    return chars.length > 2 ? chars.slice(-2).join('') : name;
   }
 });

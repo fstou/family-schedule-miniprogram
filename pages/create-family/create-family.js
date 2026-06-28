@@ -1,11 +1,14 @@
 // pages/create-family/create-family.js
 const app = getApp();
 const colorUtil = require('../../utils/colorUtil');
+const constants = require('../../utils/constants');
 
 Page({
   data: {
     currentStep: 1,       // 当前步骤 1/2/3
     familyName: '',       // 家庭名称
+    creatorRole: 'father',
+    roleOptions: constants.ROLE_OPTIONS.filter(role => role.value !== 'parent'),
     children: [],         // 已添加的小孩列表
     newChild: {           // 正在编辑的小孩信息
       name: '',
@@ -27,6 +30,10 @@ Page({
     this.setData({ familyName: e.detail.value });
   },
 
+  onSelectCreatorRole(e) {
+    this.setData({ creatorRole: e.currentTarget.dataset.role });
+  },
+
   // 步骤1：下一步
   async onNextStep1() {
     if (!this.data.familyName.trim()) {
@@ -42,9 +49,12 @@ Page({
         name: 'initFamily',
         data: {
           action: 'create',
-          familyName: this.data.familyName.trim()
+          familyName: this.data.familyName.trim(),
+          creatorRole: this.data.creatorRole
         }
       });
+
+      console.log('[create-family] initFamily 返回:', JSON.stringify(res.result));
 
       if (res.result.code === 0) {
         const data = res.result.data;
@@ -60,12 +70,33 @@ Page({
           isCreating: false
         });
       } else {
-        wx.showToast({ title: res.result.msg || '创建失败', icon: 'none' });
+        const errMsg = res.result.msg || '创建失败';
+        console.error('[create-family] 创建失败, code:', res.result.code, 'msg:', errMsg, 'step:', res.result.step, 'detail:', res.result.detail);
+        wx.showModal({
+          title: '创建失败',
+          content: errMsg + (res.result.detail ? '\n\n详情: ' + res.result.detail : '') + '\n\n请确认云函数 initFamily 已上传部署，且数据库集合已初始化',
+          showCancel: false
+        });
         this.setData({ isCreating: false });
       }
     } catch (err) {
       console.error('创建家庭失败:', err);
-      wx.showToast({ title: '创建失败', icon: 'none' });
+      // 区分不同类型的调用错误
+      let errorMsg = '创建失败';
+      if (err.errMsg) {
+        if (err.errMsg.indexOf('FunctionName parameter could not be found') !== -1) {
+          errorMsg = '云函数 initFamily 未部署，请在微信开发者工具中右键 cloudfunctions/initFamily → 上传并部署';
+        } else if (err.errMsg.indexOf('cloud function execution error') !== -1) {
+          errorMsg = '云函数执行异常: ' + (err.message || err.errMsg);
+        } else {
+          errorMsg = err.errMsg;
+        }
+      }
+      wx.showModal({
+        title: '调用失败',
+        content: errorMsg + '\n\n常见原因:\n1. 云函数未部署\n2. 云开发环境未初始化\n3. 网络异常',
+        showCancel: false
+      });
       this.setData({ isCreating: false });
     }
   },
@@ -131,6 +162,7 @@ Page({
     const newChildData = {
       name: child.name.trim(),
       avatar: avatarFileID,
+      avatarUrl: child.avatarUrl,
       school: child.school.trim(),
       grade: child.grade.trim(),
       color: child.color
@@ -184,8 +216,7 @@ Page({
             data: {
               ...child,
               familyId: app.globalData.familyId,
-              familyToken: app.globalData.familyToken,
-              memberId: app.globalData.userInfo ? app.globalData.userInfo._id : ''
+              familyToken: app.globalData.familyToken
             }
           });
           if (res.result.code !== 0) {

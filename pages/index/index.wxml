@@ -1,122 +1,244 @@
-<!--pages/index/index.wxml - 日程主视图-->
-<view class="container">
-  <!-- 视图切换 -->
-  <view class="view-tabs">
-    <view class="view-tab {{currentView === 'day' ? 'active' : ''}}"
-          bindtap="onSwitchView" data-view="day">日</view>
-    <view class="view-tab {{currentView === 'week' ? 'active' : ''}}"
-          bindtap="onSwitchView" data-view="week">周</view>
-    <view class="view-tab {{currentView === 'month' ? 'active' : ''}}"
-          bindtap="onSwitchView" data-view="month">月</view>
+<!-- pages/index/index.wxml -->
+<view class="page-wrap">
+  <!-- 顶部 -->
+  <view class="top-bar">
+    <view class="title-block">
+      <view class="title-sub">{{familyName}} · {{memberCount}}人</view>
+      <view class="page-title">{{dateTitle}}</view>
+    </view>
+    <view class="top-actions">
+      <view class="icon-btn" bindtap="onShowFilter">
+        <text class="iconfont">筛选</text>
+      </view>
+      <view class="btn btn-primary btn-sm" bindtap="onAddActivity">
+        <text>+ 新建</text>
+      </view>
+    </view>
   </view>
 
-  <!-- 小孩筛选栏（在视图切换下方） -->
-  <scroll-view class="child-tabs" scroll-x="true" wx:if="{{children.length > 0}}">
-    <view class="tab-item {{currentChildId === '' ? 'active' : ''}}"
-          bindtap="onSelectChild" data-child-id="">
-      <view class="tab-avatar">全</view>
-      <text class="tab-name">全部</text>
-    </view>
-    <view class="tab-item {{currentChildId === item._id ? 'active' : ''}}"
-          wx:for="{{children}}" wx:key="_id"
-          bindtap="onSelectChild" data-child-id="{{item._id}}">
-      <view class="tab-avatar" style="background-color: {{item.color}};">
-        {{item.name[0]}}
-      </view>
-      <text class="tab-name">{{item.name}}</text>
-    </view>
-  </scroll-view>
-
-  <!-- 日期导航 -->
-  <view class="date-nav">
-    <view class="nav-arrow" bindtap="onPrevDate">‹</view>
-    <view class="nav-date" bindtap="onToday">今天</view>
-    <view class="nav-title">{{dateTitle}}</view>
-    <view class="nav-arrow" bindtap="onNextDate">›</view>
+  <!-- 视图切换 -->
+  <view class="view-switch">
+    <view class="vs-item {{currentView === 'day' ? 'active' : ''}}" bindtap="onSwitchView" data-view="day">日</view>
+    <view class="vs-item {{currentView === 'week' ? 'active' : ''}}" bindtap="onSwitchView" data-view="week">周</view>
+    <view class="vs-item {{currentView === 'month' ? 'active' : ''}}" bindtap="onSwitchView" data-view="month">月</view>
   </view>
 
   <!-- 日视图 -->
-  <scroll-view class="day-view" scroll-y="true" wx:if="{{currentView === 'day'}}">
-    <view wx:if="{{activities.length === 0}}" class="empty-state">
-      <view class="empty-icon">日</view>
-      <view class="empty-text">今天没有安排</view>
-      <button class="empty-action" bindtap="onAddActivity">添加日程</button>
+  <block wx:if="{{currentView === 'day'}}">
+    <!-- 日期切换条 -->
+    <view class="date-nav">
+      <view class="nav-btn" bindtap="onPrevDate">‹</view>
+      <view class="nav-current">
+        <view class="nav-today">{{currentDate === today ? '今天' : '日期'}}</view>
+        <view class="nav-date">{{dateTitle}}</view>
+      </view>
+      <view class="nav-btn" bindtap="onNextDate">›</view>
     </view>
-    <view wx:for="{{activities}}" wx:key="_id" class="schedule-card"
-          bindtap="onActivityTap" data-id="{{item._id}}">
-      <view class="card-stripe" style="background-color: {{item.childColor}};"></view>
-      <view class="card-content">
-        <view class="card-time">
-          <text>{{item.startTime}}</text>
-          <text class="time-sep">-</text>
-          <text>{{item.endTime}}</text>
+
+    <!-- 今日概览 -->
+    <view class="day-overview" wx:if="{{todayStats}}">
+      <view class="overview-info">
+        <view class="overview-total">今日共 {{todayStats.total}} 项活动</view>
+        <view class="overview-meta">{{todayStats.childCount}} 个孩子 · {{todayStats.assigneeCount}} 位接送人</view>
+      </view>
+      <view class="overview-avatars">
+        <block wx:for="{{children}}" wx:key="_id" wx:for-item="child">
+          <block wx:if="{{todayStats.childIds.indexOf(child._id) >= 0}}">
+            <image class="overview-avatar overview-avatar-image" wx:if="{{child.avatarUrl}}" src="{{child.avatarUrl}}" mode="aspectFill"/>
+            <view class="overview-avatar" wx:else style="background: {{child.color}};">{{child.shortName}}</view>
+          </block>
+        </block>
+      </view>
+    </view>
+
+    <!-- 时间线 -->
+    <view class="timeline" wx:if="{{activities.length > 0}}">
+      <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"
+            bindtap="onActivityTap" data-id="{{item._id}}" data-date="{{item.instanceDate}}">
+        <view class="timeline-time">
+          <view class="t-h">{{item.startTime}}</view>
+          <view class="t-m">{{item.durationText}}</view>
+          <view class="t-end">{{item.endTime}}</view>
         </view>
-        <view class="card-title">{{item.title}}</view>
-        <view class="card-info">
-          <text class="info-tag" style="background-color: {{item.typeColor}};">
-            {{item.typeName}}
-          </text>
-          <text class="info-location" wx:if="{{item.location}}">{{item.location}}</text>
-        </view>
-        <view class="card-assignees" wx:if="{{item.assignees && item.assignees.length > 0}}">
-          <text class="assignee-label">接送: </text>
-          <text wx:for="{{item.assignees}}" wx:for-item="assignee" wx:key="name"
-                class="assignee-name-tag">{{assignee.roleLabel || assignee.name}} </text>
+        <view class="timeline-line" style="background: {{item.typeColor}};"></view>
+        <view class="timeline-card" style="border-left-color: {{item.typeColor}};">
+          <view class="tc-title">{{item.title}}</view>
+          <view class="tc-meta">
+            <view class="tc-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
+            <view wx:if="{{item.childNames}}">{{item.childNames}}</view>
+          </view>
+          <view class="tc-extra" wx:if="{{item.assignees.length > 0 || item.institution}}">
+            <view class="extra-item" wx:if="{{item.assignees.length > 0}}">
+              <view class="extra-avatar-stack">
+                <block wx:for="{{item.assignees}}" wx:key="index" wx:for-item="assignee">
+                  <image class="extra-avatar" wx:if="{{assignee.avatarUrl}}" src="{{assignee.avatarUrl}}" mode="aspectFill"/>
+                  <view class="extra-avatar" wx:else style="background: {{assignee.color || '#999'}};">{{assignee.shortName || assignee.name}}</view>
+                </block>
+              </view>
+              <text>{{item.assigneesText}}</text>
+            </view>
+            <view class="extra-item" wx:if="{{item.institution}}">
+              <text class="extra-icon">📍</text>
+              <text>{{item.institution}}</text>
+            </view>
+          </view>
         </view>
       </view>
     </view>
-  </scroll-view>
+
+    <view class="empty-state" wx:elif="{{!loading}}">
+      <view class="empty-icon">📅</view>
+      <view class="empty-text">今日暂无活动</view>
+    </view>
+  </block>
 
   <!-- 周视图 -->
-  <view class="week-view" wx:if="{{currentView === 'week'}}">
-    <view class="week-header">
-      <view class="week-day-header" wx:for="{{weekDays}}" wx:key="date">
-        <text class="day-name">{{item.dayName}}</text>
-        <text class="day-num {{item.isToday ? 'today' : ''}}">{{item.dayNum}}</text>
+  <block wx:if="{{currentView === 'week'}}">
+    <view class="week-grid">
+      <view class="week-cell {{item.isToday ? 'today' : ''}}" wx:for="{{weekDays}}" wx:key="date"
+            bindtap="onDayTap" data-date="{{item.date}}">
+        <view class="wc-head">
+          <view class="wc-name">{{item.dayName}}</view>
+          <view class="wc-num">{{item.dayNum}}</view>
+        </view>
+        <view class="wc-events">
+          <view class="wc-event" wx:for="{{item.events}}" wx:key="id"
+                wx:for-item="event" style="background: {{event.color}};">
+            {{event.time}} {{event.title}}
+          </view>
+          <view class="wc-more" wx:if="{{item.moreCount > 0}}">+{{item.moreCount}} 更多</view>
+        </view>
       </view>
     </view>
-    <scroll-view class="week-body" scroll-y="true">
-      <view class="week-grid">
-        <view class="week-day" wx:for="{{weekDays}}" wx:key="date">
-        <view class="day-events">
-            <view class="week-event"
-                  wx:for="{{item.events}}" wx:for-item="event" wx:key="_id"
-                  style="border-left-color: {{event.childColor}};"
-                  bindtap="onActivityTap" data-id="{{event._id}}">
-              <text class="week-event-time">{{event.startTime}}</text>
-              <text class="week-event-title">{{event.title}}</text>
-            </view>
-            <view class="week-empty" wx:if="{{item.events.length === 0}}">无</view>
+
+    <!-- 今日时间线 -->
+    <view class="section-title">今日活动</view>
+    <view class="timeline" wx:if="{{activities.length > 0}}">
+      <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"
+            bindtap="onActivityTap" data-id="{{item._id}}" data-date="{{item.instanceDate}}"
+            wx:if="{{item.instanceDate === currentDate}}">
+        <view class="timeline-time">
+          <view class="t-h">{{item.startTime}}</view>
+          <view class="t-m">{{item.durationText}}</view>
+          <view class="t-end">{{item.endTime}}</view>
+        </view>
+        <view class="timeline-line" style="background: {{item.typeColor}};"></view>
+        <view class="timeline-card" style="border-left-color: {{item.typeColor}};">
+          <view class="tc-title">{{item.title}}</view>
+          <view class="tc-meta">
+            <view class="tc-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
           </view>
         </view>
       </view>
-    </scroll-view>
-  </view>
+    </view>
+  </block>
 
   <!-- 月视图 -->
-  <view class="month-view" wx:if="{{currentView === 'month'}}">
-    <view class="month-header">
-      <text>日</text><text>一</text><text>二</text><text>三</text>
-      <text>四</text><text>五</text><text>六</text>
-    </view>
-    <view class="month-grid">
-      <view class="month-day {{item.isToday ? 'today' : ''}} {{item.isOtherMonth ? 'other-month' : ''}}"
-            wx:for="{{monthDays}}" wx:key="date"
-            bindtap="onDayTap" data-date="{{item.date}}">
-        <text class="day-num">{{item.dayNum}}</text>
-        <view class="day-dots">
-          <view class="event-dot"
-                wx:for="{{item.events}}" wx:for-item="event" wx:key="_id"
-                style="background-color: {{event.childColor}};">
+  <block wx:if="{{currentView === 'month'}}">
+    <view class="card month-card">
+      <view class="month-grid">
+        <view class="mc-head">一</view>
+        <view class="mc-head">二</view>
+        <view class="mc-head">三</view>
+        <view class="mc-head">四</view>
+        <view class="mc-head">五</view>
+        <view class="mc-head">六</view>
+        <view class="mc-head">日</view>
+
+        <view class="mc-day {{item.isOtherMonth ? 'other' : ''}} {{item.isToday ? 'today' : ''}}"
+              wx:for="{{monthDays}}" wx:key="date"
+              bindtap="onDayTap" data-date="{{item.date}}">
+          <view class="mc-num">{{item.dayNum}}</view>
+          <view class="mc-events">
+            <view class="mc-event-bar" wx:for="{{item.eventBars}}" wx:key="index"
+                  wx:for-item="bar" style="background: {{bar.color}};"></view>
           </view>
-          <text class="more-dot" wx:if="{{item.events.length > 3}}">+{{item.events.length - 3}}</text>
+          <view class="mc-event-count" wx:if="{{item.eventCount > 0}}">{{item.eventCount}} 项</view>
         </view>
+      </view>
+    </view>
+
+    <view class="section-title">所选日期活动</view>
+    <view class="timeline" wx:if="{{activities.length > 0}}">
+      <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"
+            bindtap="onActivityTap" data-id="{{item._id}}" data-date="{{item.instanceDate}}"
+            wx:if="{{item.instanceDate === currentDate}}">
+        <view class="timeline-time">
+          <view class="t-h">{{item.startTime}}</view>
+          <view class="t-end">{{item.endTime}}</view>
+        </view>
+        <view class="timeline-line" style="background: {{item.typeColor}};"></view>
+        <view class="timeline-card" style="border-left-color: {{item.typeColor}};">
+          <view class="tc-title">{{item.title}}</view>
+          <view class="tc-meta">
+            <view class="tc-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>
+
+<!-- 过滤面板 -->
+<view class="filter-mask" wx:if="{{showFilter}}" bindtap="onHideFilter"></view>
+<view class="filter-sheet {{showFilter ? 'show' : ''}}">
+  <view class="fs-header">
+    <view class="fs-title">筛选日程</view>
+    <view class="btn btn-ghost btn-sm" bindtap="onFilterReset">重置</view>
+  </view>
+
+  <view class="fs-section">
+    <view class="fs-label">按孩子筛选</view>
+    <view class="child-pick">
+      <view class="child-avatar filter-child-avatar {{filter.childIds.length === 0 ? 'selected' : ''}}"
+            bindtap="onFilterClearChildren">
+        <view class="ca-circle-wrap">
+          <view class="ca-circle" style="background: var(--bg-soft); color: var(--text-light);">全</view>
+          <view class="ca-check" wx:if="{{filter.childIds.length === 0}}">✓</view>
+        </view>
+        <view class="ca-name">全部</view>
+      </view>
+      <view class="child-avatar filter-child-avatar {{item.isFilterSelected ? 'selected' : ''}}"
+            wx:for="{{children}}" wx:key="_id"
+            bindtap="onFilterToggleChild" data-id="{{item._id}}">
+        <view class="ca-circle-wrap">
+          <image class="ca-circle ca-image" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
+          <view class="ca-circle" wx:else style="background: {{item.color}};">{{item.shortName}}</view>
+          <view class="ca-check" wx:if="{{item.isFilterSelected}}">✓</view>
+        </view>
+        <view class="ca-name">{{item.name}}</view>
       </view>
     </view>
   </view>
 
-  <!-- 快速添加按钮 -->
-  <view class="fab-button" bindtap="onAddActivity">
-    <text class="fab-icon">+</text>
+  <view class="fs-section">
+    <view class="fs-label">按接送人筛选</view>
+    <view class="pill-options">
+      <view class="p-opt {{filter.assigneeId === '' ? 'active-primary' : ''}}"
+            bindtap="onFilterAssignee" data-id="">全部</view>
+      <view class="p-opt {{filter.assigneeId === member._id ? 'active-primary' : ''}}"
+            wx:for="{{familyMembers}}" wx:key="_id" wx:for-item="member"
+            bindtap="onFilterAssignee" data-id="{{member._id}}">{{member.name}}</view>
+    </view>
   </view>
+
+  <view class="fs-section">
+    <view class="fs-label">按活动类型</view>
+    <view class="pill-options">
+      <view class="p-opt {{filter.type === '' ? 'active-primary' : ''}}"
+            bindtap="onFilterType" data-type="">全部</view>
+      <view class="p-opt {{filter.type === 'school' ? 'active-primary' : ''}}"
+            bindtap="onFilterType" data-type="school">🏫 上学</view>
+      <view class="p-opt {{filter.type === 'class' ? 'active-primary' : ''}}"
+            bindtap="onFilterType" data-type="class">📚 辅导课</view>
+      <view class="p-opt {{filter.type === 'interest' ? 'active-primary' : ''}}"
+            bindtap="onFilterType" data-type="interest">🎨 兴趣班</view>
+      <view class="p-opt {{filter.type === 'family' ? 'active-primary' : ''}}"
+            bindtap="onFilterType" data-type="family">👨‍👩‍👧 家庭</view>
+      <view class="p-opt {{filter.type === 'other' ? 'active-primary' : ''}}"
+            bindtap="onFilterType" data-type="other">📌 其他</view>
+    </view>
+  </view>
+
+  <view class="btn btn-primary btn-block" bindtap="onFilterApply">查看结果</view>
 </view>

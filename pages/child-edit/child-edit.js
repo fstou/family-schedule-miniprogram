@@ -188,8 +188,7 @@ Page({
         ...this.data.form,
         avatar: avatarFileID,
         familyId: app.globalData.familyId,
-        familyToken: app.globalData.familyToken,
-        memberId: app.globalData.userInfo ? app.globalData.userInfo._id : ''
+        familyToken: app.globalData.familyToken
       };
 
       let res;
@@ -250,8 +249,7 @@ Page({
               data: {
                 id: this.data.childId,
                 familyId: app.globalData.familyId,
-                familyToken: app.globalData.familyToken,
-                memberId: app.globalData.userInfo ? app.globalData.userInfo._id : ''
+                familyToken: app.globalData.familyToken
               }
             });
 

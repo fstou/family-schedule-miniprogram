@@ -52,7 +52,6 @@ exports.main = async (event, context) => {
     return {
       code: -1,
       msg: '二维码生成失败',
-      error: err.message || err
     };
   }
 };

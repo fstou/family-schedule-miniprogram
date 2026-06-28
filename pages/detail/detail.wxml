@@ -1,102 +1,126 @@
-<!--pages/detail/detail.wxml - 日程详情页-->
-<view class="container" wx:if="{{activity}}">
-  <!-- 顶部色条 -->
-  <view class="header" style="background-color: {{typeColor}};">
-    <view class="header-content">
-      <text class="activity-title">{{activity.title}}</text>
-      <text class="activity-type">{{typeName}}</text>
+<!-- pages/detail/detail.wxml -->
+<view class="page-wrap" wx:if="{{!loading}}">
+  <!-- 顶部操作 -->
+  <view class="detail-header">
+    <view class="btn btn-ghost btn-sm" bindtap="onBack">‹ 返回</view>
+    <view class="header-actions">
+      <view class="btn btn-outline btn-sm" bindtap="onEdit">编辑</view>
+      <view class="btn btn-outline btn-sm danger-btn" bindtap="onDelete">删除</view>
     </view>
   </view>
 
-  <!-- 关联小孩信息 -->
-  <view class="child-info card">
-    <view class="children-list" wx:if="{{children.length > 0}}">
-      <view class="child-tag" wx:for="{{children}}" wx:key="_id">
-        <view class="child-avatar-small" style="background-color: {{item.color}};">
-          {{item.name[0]}}
-        </view>
-        <text class="child-name-small">{{item.name}}</text>
+  <!-- Hero 卡 -->
+  <view class="detail-hero">
+    <view class="dh-type">{{typeIcon}} {{typeName}}</view>
+    <view class="dh-title">{{activity.title}}</view>
+    <view class="dh-time">📅 {{repeatText || '单次活动'}} · {{activity.startTime}} - {{activity.endTime}}</view>
+  </view>
+
+  <!-- 进度统计卡 -->
+  <view class="progress-card" wx:if="{{progress}}">
+    <view class="pc-head">
+      <view>
+        <view class="pc-title">完成进度</view>
+        <view class="pc-sub">总计 {{progress.total}} 节 · 剩余 {{progress.left}} 节</view>
+      </view>
+      <view class="pc-percent">{{progress.percent}}%</view>
+    </view>
+    <view class="progress-bar">
+      <view class="pb-fill" style="width: {{progress.percent}}%;"></view>
+    </view>
+    <view class="progress-stats">
+      <view class="ps-done">
+        <view class="ps-num">{{progress.done}}</view>
+        <view>已完成</view>
+      </view>
+      <view>
+        <view class="ps-num" style="color: var(--yellow);">{{progress.leave}}</view>
+        <view>请假</view>
+      </view>
+      <view class="ps-left">
+        <view class="ps-num">{{progress.left}}</view>
+        <view>剩余</view>
       </view>
     </view>
-    <view class="no-children" wx:else>
-      <text class="no-children-text">未关联小孩</text>
-    </view>
   </view>
 
-  <!-- 时间信息 -->
-  <view class="info-section card">
+  <!-- 活动信息卡 -->
+  <view class="card">
     <view class="info-row">
-      <text class="info-icon">🕐</text>
-      <view class="info-content">
-        <text class="info-label">时间</text>
-        <text class="info-value">{{activity.startDate}} {{activity.startTime}} - {{activity.endTime}}</text>
-      </view>
-    </view>
-
-    <view class="info-row" wx:if="{{repeatText !== '不重复'}}">
-      <text class="info-icon">🔄</text>
-      <view class="info-content">
-        <text class="info-label">重复</text>
-        <text class="info-value">{{repeatText}}</text>
-      </view>
-    </view>
-
-    <view class="info-row" wx:if="{{activity.endDate && activity.repeatType !== 'none'}}">
-      <text class="info-icon">📅</text>
-      <view class="info-content">
-        <text class="info-label">结束日期</text>
-        <text class="info-value">{{activity.endDate}}</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 地点信息 -->
-  <view class="info-section card" wx:if="{{activity.location || activity.address}}">
-    <view class="info-row">
-      <text class="info-icon">📍</text>
-      <view class="info-content">
-        <text class="info-label">地点</text>
-        <text class="info-value">{{activity.location}}</text>
-        <text class="info-address" wx:if="{{activity.address}}">{{activity.address}}</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 接送安排 -->
-  <view class="info-section card" wx:if="{{assignees.length > 0}}">
-    <view class="section-title">接送安排</view>
-    <view class="assignee-list">
-      <view class="assignee-item" wx:for="{{assignees}}" wx:key="role">
-        <view class="assignee-avatar" style="background-color: {{item.role === 'father' ? '#4A90D9' : item.role === 'mother' ? '#E91E63' : item.role === 'grandfather_p' ? '#FF9800' : item.role === 'grandmother_p' ? '#FF5722' : item.role === 'grandfather_m' ? '#9C27B0' : item.role === 'grandmother_m' ? '#673AB7' : item.role === 'aunt' ? '#009688' : '#9E9E9E'}};">
-          {{item.roleLabel[0]}}
-        </view>
-        <view class="assignee-info">
-          <text class="assignee-name">{{item.name || item.roleLabel}}</text>
-          <text class="assignee-role">{{item.roleLabel}}</text>
+      <view class="ir-icon">👥</view>
+      <view class="ir-content">
+        <view class="ir-label">关联孩子</view>
+        <view class="ir-value">
+          <view class="child-pill" wx:for="{{children}}" wx:key="_id">
+            <image class="cp-dot cp-avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
+            <view class="cp-dot" wx:else style="background: {{item.color}};"></view>
+            {{item.name}}
+          </view>
         </view>
       </view>
     </view>
+    <view class="info-row" wx:if="{{assignees.length > 0}}">
+      <view class="ir-icon">🚗</view>
+      <view class="ir-content">
+        <view class="ir-label">接送人</view>
+        <view class="ir-value">
+          <view class="assignee-pill" wx:for="{{assignees}}" wx:key="index">
+            <image class="ap-avatar" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
+            <view class="ap-avatar" wx:else style="background: {{item.color || '#999'}};">{{item.shortName || item.name}}</view>
+            {{item.name}} · {{item.label}}
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="info-row location-row" wx:if="{{activity.locationName || activity.institution || activity.address}}" bindtap="onLocationTap">
+      <view class="ir-icon">📍</view>
+      <view class="ir-content">
+        <view class="ir-label">机构 / 地址</view>
+        <view class="ir-value location-value">
+          <view class="location-title">{{activity.locationName || activity.institution || activity.address}}</view>
+          <view class="location-address" wx:if="{{activity.address}}">{{activity.address}}</view>
+          <view class="location-action-hint">{{activity.latitude && activity.longitude ? '点击复制或打开地图导航' : '点击复制地址'}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="info-row" wx:if="{{activity.teacherName}}">
+      <view class="ir-icon">👨‍🏫</view>
+      <view class="ir-content">
+        <view class="ir-label">老师</view>
+        <view class="ir-value">{{activity.teacherName}}{{activity.teacherPhone ? ' · ' + activity.teacherPhone : ''}}</view>
+      </view>
+    </view>
+    <view class="info-row" wx:if="{{activity.note}}">
+      <view class="ir-icon">📝</view>
+      <view class="ir-content">
+        <view class="ir-label">备注</view>
+        <view class="ir-value">{{activity.note}}</view>
+      </view>
+    </view>
   </view>
 
-  <!-- 备注 -->
-  <view class="info-section card" wx:if="{{activity.notes}}">
-    <view class="section-title">备注</view>
-    <view class="notes-content">{{activity.notes}}</view>
+  <!-- 上课历史 -->
+  <view class="section-title">上课历史 · 点击修改状态</view>
+
+  <view class="history-item" wx:for="{{historyList}}" wx:key="_id"
+        bindtap="onChangeStatus" data-id="{{item._id}}">
+    <view class="hi-date">
+      <view class="hd-day">{{item.dayNum}}</view>
+      <view class="hd-month">{{item.monthStr}}</view>
+    </view>
+    <view class="hi-info">
+      <view class="hi-time">{{activity.startTime}} - {{activity.endTime}} {{item.sessionLabel}}</view>
+      <view class="hi-teacher" wx:if="{{activity.teacherName}}">{{activity.teacherName}}</view>
+    </view>
+    <view class="status-badge {{item.statusInfo.cls}}">{{item.statusInfo.label}}</view>
   </view>
 
-  <!-- 操作按钮 -->
-  <view class="action-buttons">
-    <button class="btn-edit" bindtap="onEdit">编辑</button>
-    <button class="btn-delete" bindtap="onDelete">删除</button>
-  </view>
-
-  <!-- 归档状态提示 -->
-  <view class="archived-tip" wx:if="{{activity.status === 'archived'}}">
-    此活动已归档
+  <view class="empty-state" wx:if="{{historyList.length === 0}}">
+    <view class="empty-icon">📋</view>
+    <view class="empty-text">暂无上课记录</view>
   </view>
 </view>
 
-<!-- 加载状态 -->
 <view class="loading-container" wx:if="{{loading}}">
-  <text>加载中...</text>
+  <view class="empty-text">加载中...</view>
 </view>

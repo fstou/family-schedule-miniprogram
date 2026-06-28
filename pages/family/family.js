@@ -1,133 +1,232 @@
 // pages/family/family.js
 const app = getApp();
-
-// 角色中文映射（与 edit.js / detail.js / index.js 保持一致）
-const ROLE_MAP = {
-  'parent': '家长',
-  'father': '爸爸',
-  'mother': '妈妈',
-  'grandparent': '长辈',
-  'grandfather_p': '爷爷',
-  'grandmother_p': '奶奶',
-  'grandfather_m': '姥爷',
-  'grandmother_m': '姥姥',
-  'other': '其他'
-};
+const dateUtil = require('../../utils/dateUtil');
+const colorUtil = require('../../utils/colorUtil');
+const avatarUtil = require('../../utils/avatarUtil');
 
 Page({
   data: {
-    familyName: '',
-    inviteCode: '',
-    creatorId: '',
-    hasFamily: true,
+    family: null,
+    members: [],
     children: [],
-    parents: [],
-    grandparents: []
+    pendingApprovals: [],
+    stats: {
+      memberCount: 0,
+      childCount: 0,
+      weekActivityCount: 0
+    },
+    colorOptions: colorUtil.CHILD_COLORS,
+    newChild: {
+      name: '',
+      school: '',
+      grade: '',
+      color: colorUtil.CHILD_COLORS[0]
+    },
+    isSavingChild: false,
+    showChildForm: false,
+    loading: true
   },
 
   async onLoad() {
     await app.waitForInit();
-    this.loadFamilyInfo();
+    await this.loadData();
   },
 
   async onShow() {
     await app.waitForInit();
-    this.loadFamilyInfo();
+    await this.loadData();
   },
 
-  // 加载家庭信息
-  async loadFamilyInfo() {
-    if (!app.globalData.familyId || !app.globalData.familyToken) {
-      this.setData({ hasFamily: false });
-      return;
-    }
+  async loadData() {
+    if (!app.globalData.familyId || !app.globalData.familyToken) return;
+    this.setData({ loading: true });
     try {
       const res = await wx.cloud.callFunction({
         name: 'getFamilyMembers',
         data: {
-          type: 'all',
           familyId: app.globalData.familyId,
           familyToken: app.globalData.familyToken
         }
       });
 
       if (res.result.code === 0) {
-        const { family, members, children: familyChildren } = res.result.data;
+        const { family, members, children } = res.result.data;
+        const parents = await avatarUtil.resolveAvatarUrls(members
+          .filter(m => m.role !== 'child')
+          .map(member => ({ ...member, shortName: this.getShortName(member.name) })));
+        const kids = await avatarUtil.resolveAvatarUrls(
+          (children || []).map(child => ({ ...child, shortName: this.getShortName(child.name) }))
+        );
+        const pending = members.filter(m => m.status === 'pending');
 
-        // 分类成员（兼容新旧角色）
-        const children = familyChildren || [];
-        const parents = members.filter(m =>
-          m.role === 'parent' || m.role === 'father' || m.role === 'mother'
-        ).map(m => ({
-          ...m,
-          roleLabel: ROLE_MAP[m.role] || m.role
-        }));
-        const grandparents = members.filter(m =>
-          m.role === 'grandparent' ||
-          m.role === 'grandfather_p' || m.role === 'grandmother_p' ||
-          m.role === 'grandfather_m' || m.role === 'grandmother_m' ||
-          m.role === 'other'
-        ).map(m => ({
-          ...m,
-          roleLabel: ROLE_MAP[m.role] || m.role
-        }));
-
-        this.setData({
-          familyName: family ? family.name : '',
-          inviteCode: family ? family.inviteCode : '',
-          creatorId: family ? family.createdBy : '',
-          hasFamily: !!family,
-          children,
-          parents,
-          grandparents
-        });
+        const weekActivityCount = await this.loadWeekActivityCount();
+        const hasChildDraft = !!(
+          this.data.newChild.name.trim() ||
+          this.data.newChild.school.trim() ||
+          this.data.newChild.grade.trim()
+        );
+        const nextData = {
+          family,
+          members: parents,
+          children: kids,
+          pendingApprovals: pending,
+          stats: {
+            memberCount: parents.length,
+            childCount: kids.length,
+            weekActivityCount
+          },
+          loading: false
+        };
+        if (!hasChildDraft) {
+          nextData.newChild = this.createEmptyChild(kids);
+        }
+        this.setData(nextData);
       }
     } catch (err) {
       console.error('加载家庭信息失败:', err);
-      this.setData({ hasFamily: false });
+      wx.showToast({ title: '加载失败', icon: 'none' });
+      this.setData({ loading: false });
     }
   },
 
-  // 添加小孩
-  onAddChild() {
-    if (!this.data.hasFamily) {
+  onInvite() {
+    wx.navigateTo({ url: '/pages/join-family/join-family?mode=invite' });
+  },
+
+  onMemberTap(e) {
+    const id = e.currentTarget.dataset.id;
+    wx.navigateTo({ url: `/pages/member-edit/member-edit?id=${id}` });
+  },
+
+  onChildTap(e) {
+    const id = e.currentTarget.dataset.id;
+    wx.navigateTo({ url: `/pages/child-edit/child-edit?id=${id}` });
+  },
+
+  onInputChildName(e) {
+    this.setData({ 'newChild.name': e.detail.value });
+  },
+
+  onInputChildSchool(e) {
+    this.setData({ 'newChild.school': e.detail.value });
+  },
+
+  onInputChildGrade(e) {
+    this.setData({ 'newChild.grade': e.detail.value });
+  },
+
+  onSelectChildColor(e) {
+    this.setData({ 'newChild.color': e.currentTarget.dataset.color });
+  },
+
+  onToggleChildForm() {
+    this.setData({ showChildForm: !this.data.showChildForm });
+  },
+
+  async onAddChild() {
+    if (this.data.isSavingChild) return;
+    const child = this.data.newChild;
+    const name = child.name.trim();
+    if (!name) {
+      wx.showToast({ title: '请输入孩子姓名', icon: 'none' });
+      return;
+    }
+    if (!app.globalData.familyId || !app.globalData.familyToken) {
       wx.showToast({ title: '请先创建或加入家庭', icon: 'none' });
       return;
     }
-    wx.navigateTo({
-      url: '/pages/child-edit/child-edit'
-    });
+
+    this.setData({ isSavingChild: true });
+    wx.showLoading({ title: '添加中...' });
+    try {
+      const payload = {
+        familyId: app.globalData.familyId,
+        familyToken: app.globalData.familyToken,
+        name,
+        school: child.school.trim(),
+        grade: child.grade.trim(),
+        color: child.color
+      };
+      const res = await wx.cloud.callFunction({
+        name: 'addChild',
+        data: payload
+      });
+      wx.hideLoading();
+
+      if (res.result.code !== 0) {
+        wx.showToast({ title: res.result.msg || '添加失败', icon: 'none' });
+        this.setData({ isSavingChild: false });
+        return;
+      }
+
+      const savedChild = {
+        ...payload,
+        _id: res.result.data && res.result.data._id,
+        shortName: this.getShortName(name)
+      };
+      const children = await avatarUtil.resolveAvatarUrls([...this.data.children, savedChild]);
+      this.setData({
+        children,
+        'stats.childCount': children.length,
+        newChild: this.createEmptyChild(children),
+        showChildForm: false,
+        isSavingChild: false
+      });
+      wx.showToast({ title: '已添加', icon: 'success' });
+    } catch (err) {
+      wx.hideLoading();
+      console.error('添加孩子失败:', err);
+      wx.showToast({ title: '添加失败', icon: 'none' });
+      this.setData({ isSavingChild: false });
+    }
   },
 
-  // 编辑小孩
-  onEditChild(e) {
-    const id = e.currentTarget.dataset.id;
-    wx.navigateTo({
-      url: `/pages/child-edit/child-edit?id=${id}`
-    });
+  onApproval() {
+    wx.navigateTo({ url: '/pages/member-approval/member-approval' });
   },
 
-  // 创建家庭 - 导航到创建家庭向导
-  onCreateFamily() {
-    wx.navigateTo({
-      url: '/pages/create-family/create-family'
-    });
-  },
-
-  // 加入家庭 - 导航到加入家庭页
-  onJoinFamily() {
-    wx.navigateTo({
-      url: '/pages/join-family/join-family'
-    });
-  },
-
-  // 复制邀请码
   onCopyCode() {
     wx.setClipboardData({
-      data: this.data.inviteCode,
-      success: () => {
-        wx.showToast({ title: '已复制', icon: 'success' });
-      }
+      data: this.data.family.inviteCode,
+      success: () => wx.showToast({ title: '已复制', icon: 'success' })
     });
+  },
+
+  async loadWeekActivityCount() {
+    try {
+      const today = dateUtil.getToday();
+      const range = dateUtil.getWeekRange(today);
+      const res = await wx.cloud.callFunction({
+        name: 'getActivities',
+        data: {
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken,
+          startDate: range.start,
+          endDate: range.end
+        }
+      });
+      return res.result.code === 0 ? (res.result.data || []).length : 0;
+    } catch (err) {
+      console.error('加载本周活动统计失败:', err);
+      return 0;
+    }
+  },
+
+  getShortName(name = '') {
+    const chars = Array.from(name);
+    return chars.length > 2 ? chars.slice(-2).join('') : name;
+  },
+
+  getNextChildColor(children = this.data.children) {
+    return colorUtil.generateChildColor((children || []).map(child => child.color).filter(Boolean));
+  },
+
+  createEmptyChild(children = this.data.children) {
+    return {
+      name: '',
+      school: '',
+      grade: '',
+      color: this.getNextChildColor(children)
+    };
   }
 });

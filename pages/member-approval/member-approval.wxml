@@ -1,0 +1,50 @@
+<!-- pages/member-approval/member-approval.wxml -->
+<view class="page-wrap">
+  <view class="page-header">
+    <view class="page-title">加入审核</view>
+  </view>
+
+  <view class="notice-card">
+    <view class="notice-icon">🛡️</view>
+    <view>
+      <view class="notice-title">管理员审核</view>
+      <view class="notice-desc">只有管理员可以审核新成员加入。请确认申请人身份后再通过。</view>
+    </view>
+  </view>
+
+  <view class="section-title">待审核 · {{pendingList.length}} 人</view>
+
+  <view class="approve-card" wx:for="{{pendingList}}" wx:key="_id">
+    <view class="ac-head">
+      <image class="member-avatar member-avatar-image" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
+      <view class="member-avatar" wx:else style="background: {{item.color || '#FFB940'}};">{{item.shortName}}</view>
+      <view class="ac-info">
+        <view class="ac-name">{{item.name}}</view>
+        <view class="ac-meta">申请角色：{{item.roleLabel}} · {{item.applyDate}}</view>
+      </view>
+    </view>
+    <view class="ac-message" wx:if="{{item.message}}">"{{item.message}}"</view>
+    <view class="ac-actions">
+      <view class="btn btn-outline btn-sm ac-reject" bindtap="onReject" data-id="{{item._id}}">拒绝</view>
+      <view class="btn btn-primary btn-sm ac-approve" bindtap="onApprove" data-id="{{item._id}}">通过</view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:if="{{pendingList.length === 0 && !loading}}">
+    <view class="empty-icon">✅</view>
+    <view class="empty-text">暂无待审核申请</view>
+  </view>
+
+  <view class="section-title" wx:if="{{historyList.length > 0}}">已审核记录</view>
+  <view class="history-item" wx:for="{{historyList}}" wx:key="_id">
+    <view class="hi-date">
+      <view class="hd-day">{{item.joinDay}}</view>
+      <view class="hd-month">{{item.joinMonth}}</view>
+    </view>
+    <view class="hi-info">
+      <view class="hi-time">{{item.name}}</view>
+      <view class="hi-teacher">{{item.roleLabel}}</view>
+    </view>
+    <view class="status-badge status-done">已通过</view>
+  </view>
+</view>

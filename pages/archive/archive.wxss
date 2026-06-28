@@ -2,30 +2,31 @@
 
 .container {
   min-height: 100vh;
-  background-color: var(--bg-primary);
+  background-color: var(--bg);
 }
 
 /* 筛选区域 */
 .filter-section {
-  padding: 20rpx;
-  background-color: var(--bg-white);
-  border-bottom: 1rpx solid var(--border-color);
+  padding: 24rpx 40rpx;
+  background-color: var(--bg);
 }
 
 .filter-btn {
   display: inline-flex;
   align-items: center;
-  padding: 12rpx 24rpx;
-  background-color: var(--bg-primary);
-  border-radius: 24rpx;
+  padding: 14rpx 28rpx;
+  background-color: var(--bg-card);
+  border: 2rpx solid var(--border);
+  border-radius: var(--r-pill);
   font-size: 28rpx;
-  color: var(--text-primary);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
 }
 
 .filter-arrow {
   margin-left: 8rpx;
   font-size: 20rpx;
-  color: var(--text-hint);
+  color: var(--text-light);
 }
 
 /* 归档列表 */
@@ -43,21 +44,21 @@
 .month-header {
   font-size: 32rpx;
   font-weight: bold;
-  color: var(--text-primary);
+  color: var(--text);
   padding: 16rpx 0;
-  border-bottom: 2rpx solid var(--border-color);
+  border-bottom: 2rpx solid var(--border);
   margin-bottom: 16rpx;
 }
 
 /* 活动项 */
 .activity-item {
-  background-color: var(--bg-white);
-  border-radius: 16rpx;
+  background-color: var(--bg-card);
+  border-radius: var(--r-lg);
   margin-bottom: 16rpx;
   padding-left: 12rpx;
   display: flex;
   align-items: center;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 
@@ -77,19 +78,19 @@
 .activity-title {
   font-size: 30rpx;
   font-weight: bold;
-  color: var(--text-primary);
+  color: var(--text);
   margin-bottom: 8rpx;
 }
 
 .activity-time {
   font-size: 24rpx;
-  color: var(--text-secondary);
+  color: var(--text-mid);
   margin-bottom: 4rpx;
 }
 
 .activity-location {
   font-size: 24rpx;
-  color: var(--text-hint);
+  color: var(--text-light);
 }
 
 .activity-type-tag {
@@ -115,7 +116,7 @@
 }
 
 .empty-text {
-  color: var(--text-hint);
+  color: var(--text-light);
   font-size: 32rpx;
 }
 
@@ -125,5 +126,5 @@
   align-items: center;
   justify-content: center;
   height: 100vh;
-  color: var(--text-hint);
+  color: var(--text-light);
 }

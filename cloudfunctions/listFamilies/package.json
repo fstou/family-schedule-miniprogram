@@ -1,0 +1,9 @@
+{
+  "name": "listfamilies",
+  "version": "1.0.0",
+  "description": "列出家庭ID，用于测试数据清理前确认",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

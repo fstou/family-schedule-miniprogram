@@ -20,16 +20,33 @@
 
   <!-- Step 1: 输入家庭名称 -->
   <view class="step-content" wx:if="{{currentStep === 1}}">
+    <view class="hero-illust">
+      <view class="house">🏡</view>
+      <view class="deco deco-1">🌸</view>
+      <view class="deco deco-2">☀️</view>
+      <view class="deco deco-3">🌿</view>
+      <view class="deco deco-4">🍃</view>
+    </view>
     <view class="section-card">
       <view class="section-title">为您的家庭取个名字</view>
       <view class="section-desc">例如：张家的日程、快乐一家人</view>
-      <input class="family-name-input" placeholder="请输入家庭名称"
+      <input class="family-name-input" cursor-color="#FF7A5C" placeholder="请输入家庭名称"
              placeholder-style="color:#999999;"
              value="{{familyName}}" bindinput="onInputFamilyName"
              maxlength="20" focus="{{true}}" adjust-position="{{true}}"/>
     </view>
+    <view class="section-card">
+      <view class="section-title">你是这个家庭的…</view>
+      <view class="role-options">
+        <view class="role-pill {{creatorRole === item.value ? 'active' : ''}}"
+              wx:for="{{roleOptions}}" wx:key="value"
+              bindtap="onSelectCreatorRole" data-role="{{item.value}}">
+          {{item.label}}
+        </view>
+      </view>
+    </view>
     <button class="btn-next" bindtap="onNextStep1" disabled="{{isCreating}}">
-      {{isCreating ? '创建中...' : '下一步'}}
+      {{isCreating ? '创建中...' : '下一步 · 添加孩子'}}
     </button>
   </view>
 
@@ -38,7 +55,8 @@
     <!-- 已添加的小孩列表 -->
     <view class="child-list" wx:if="{{children.length > 0}}">
       <view class="child-card" wx:for="{{children}}" wx:key="name">
-        <view class="child-avatar-small" style="background-color: {{item.color}};">
+        <image class="child-avatar-small child-avatar-image" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
+        <view class="child-avatar-small" wx:else style="background-color: {{item.color}};">
           {{item.name[0]}}
         </view>
         <view class="child-info">
@@ -50,7 +68,7 @@
     </view>
 
     <!-- 添加小孩表单 -->
-    <view class="section-card">
+    <view class="section-card child-form-card">
       <view class="section-title">添加小孩信息</view>
 
       <!-- 头像上传 -->
@@ -65,7 +83,7 @@
       <!-- 姓名输入 -->
       <view class="form-field">
         <text class="field-label">姓名/昵称 <text class="required">*</text></text>
-        <input class="field-input" placeholder="请输入小孩姓名或昵称"
+        <input class="field-input" cursor-color="#FF7A5C" placeholder="请输入小孩姓名或昵称"
                placeholder-style="color:#999999;"
                value="{{newChild.name}}" bindinput="onInputChildName"
                adjust-position="{{true}}"/>
@@ -74,7 +92,7 @@
       <!-- 学校输入 -->
       <view class="form-field">
         <text class="field-label">学校名称</text>
-        <input class="field-input" placeholder="请输入学校名称（可选）"
+        <input class="field-input" cursor-color="#FF7A5C" placeholder="请输入学校名称（可选）"
                placeholder-style="color:#999999;"
                value="{{newChild.school}}" bindinput="onInputChildSchool"
                adjust-position="{{true}}"/>
@@ -83,7 +101,7 @@
       <!-- 年级输入 -->
       <view class="form-field">
         <text class="field-label">年级</text>
-        <input class="field-input" placeholder="请输入年级（可选）"
+        <input class="field-input" cursor-color="#FF7A5C" placeholder="请输入年级（可选）"
                placeholder-style="color:#999999;"
                value="{{newChild.grade}}" bindinput="onInputChildGrade"
                adjust-position="{{true}}"/>

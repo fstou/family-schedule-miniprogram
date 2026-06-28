@@ -11,9 +11,9 @@ function canManage(role) {
 
 exports.main = async (event, context) => {
   try {
-    // 安全校验
-    const { familyId, familyToken, memberId } = event;
-    if (!familyId || !familyToken || !memberId) {
+    // 安全校验：通过 openId 确定调用者，而非信任客户端传入的 memberId
+    const { familyId, familyToken } = event;
+    if (!familyId || !familyToken) {
       return { code: -1, msg: '缺少授权信息' };
     }
 
@@ -24,17 +24,16 @@ exports.main = async (event, context) => {
       return { code: -1, msg: '无权访问该家庭数据' };
     }
 
-    // 校验 memberId 归属此家庭，获取角色
-    let userRole = '';
-    try {
-      const memberRes = await db.collection('family_members').doc(memberId).get();
-      if (memberRes.data.familyId !== familyId) {
-        return { code: -1, msg: '成员身份异常' };
-      }
-      userRole = memberRes.data.role || '';
-    } catch (e) {
-      return { code: -1, msg: '成员不存在' };
+    // 通过 openId 确定调用者身份
+    const wxContext = cloud.getWXContext();
+    const openId = wxContext.OPENID;
+    const callerRes = await db.collection('family_members')
+      .where({ familyId, openId })
+      .get();
+    if (callerRes.data.length === 0) {
+      return { code: -1, msg: '成员不存在或无权操作' };
     }
+    const userRole = callerRes.data[0].role || '';
 
     // 检查权限（家长角色可以编辑）
     if (!canManage(userRole)) {
@@ -82,7 +81,6 @@ exports.main = async (event, context) => {
     return {
       code: -1,
       msg: '服务器错误',
-      error: err.message
     };
   }
 };

@@ -59,6 +59,16 @@ test('expandRepeatingActivity weekly：在一周窗口内按 repeatDays 展开',
   assert.deepStrictEqual(instances.map(i => i.instanceDate), ['2026-05-04', '2026-05-06', '2026-05-08']);
 });
 
+test('expandRepeatingActivity custom：只展开所选日期窗口内的日期', () => {
+  const activity = {
+    repeatType: 'custom',
+    startDate: '2026-05-04',
+    selectedDates: ['2026-05-04', '2026-05-11', '2026-05-18']
+  };
+  const instances = repeatUtil.expandRepeatingActivity(activity, '2026-05-05', '2026-05-18');
+  assert.deepStrictEqual(instances.map(i => i.instanceDate), ['2026-05-11', '2026-05-18']);
+});
+
 test('expandRepeatingActivity none：单次活动落在窗口内才返回', () => {
   const inRange = repeatUtil.expandRepeatingActivity(
     { repeatType: 'none', startDate: '2026-05-05' }, '2026-05-01', '2026-05-10');
@@ -86,4 +96,10 @@ test('matchesRepeatRule：weekly 命中/未命中', () => {
   const activity = { repeatType: 'weekly', startDate: '2026-05-01', endDate: '2026-12-31', repeatDays: [3] };
   assert.strictEqual(repeatUtil.matchesRepeatRule('2026-05-06', activity), true);  // 周三
   assert.strictEqual(repeatUtil.matchesRepeatRule('2026-05-07', activity), false); // 周四
+});
+
+test('matchesRepeatRule：custom 命中/未命中', () => {
+  const activity = { repeatType: 'custom', startDate: '2026-05-01', selectedDates: ['2026-05-02', '2026-05-09'] };
+  assert.strictEqual(repeatUtil.matchesRepeatRule('2026-05-02', activity), true);
+  assert.strictEqual(repeatUtil.matchesRepeatRule('2026-05-03', activity), false);
 });

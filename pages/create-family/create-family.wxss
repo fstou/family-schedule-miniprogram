@@ -101,11 +101,14 @@
 .family-name-input {
   border: 2rpx solid #E0E0E0;
   border-radius: 12rpx;
-  padding: 20rpx;
+  padding: 0 20rpx;
   font-size: 30rpx;
+  line-height: 88rpx;
   color: #333333;
+  caret-color: #FF7A5C;
   width: 100%;
   height: 88rpx;
+  min-height: 88rpx;
   box-sizing: border-box;
 }
 
@@ -134,6 +137,10 @@
   justify-content: center;
   margin-right: 16rpx;
   flex-shrink: 0;
+}
+
+.child-avatar-image {
+  background: #F8F8F8;
 }
 
 .child-info {
@@ -213,11 +220,14 @@
 .field-input {
   border: 2rpx solid #E0E0E0;
   border-radius: 12rpx;
-  padding: 16rpx 20rpx;
+  padding: 0 20rpx;
   font-size: 28rpx;
+  line-height: 80rpx;
   color: #333333;
+  caret-color: #FF7A5C;
   width: 100%;
   height: 80rpx;
+  min-height: 80rpx;
   box-sizing: border-box;
 }
 
@@ -365,4 +375,183 @@
   font-size: 24rpx;
   color: #F57C00;
   line-height: 1.8;
+}
+
+/* ============ 设计稿 v2 暖色体系覆盖 ============ */
+.wizard-container {
+  background-color: var(--bg);
+  padding: 24rpx 40rpx 80rpx;
+}
+
+.step-indicator {
+  background: transparent;
+  border-radius: 0;
+  padding: 16rpx 0 32rpx;
+  margin-bottom: 0;
+}
+
+.step-circle {
+  background: var(--border);
+  color: var(--text-light);
+  font-weight: 700;
+}
+
+.step-item.active .step-circle {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow-primary);
+}
+
+.step-text {
+  color: var(--text-light);
+}
+
+.step-item.active .step-text {
+  color: var(--primary-deep);
+}
+
+.step-line {
+  background: var(--border);
+}
+
+.step-line.active {
+  background: var(--primary);
+}
+
+.hero-illust {
+  width: 100%;
+  height: 320rpx;
+  background: linear-gradient(135deg, #FFF5F0 0%, #FFE0D0 100%);
+  border-radius: var(--r-xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 32rpx;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.house {
+  font-size: 144rpx;
+  filter: drop-shadow(0 16rpx 32rpx rgba(232, 90, 60, 0.2));
+}
+
+.deco {
+  position: absolute;
+  font-size: 48rpx;
+  opacity: 0.66;
+}
+
+.deco-1 { top: 40rpx; left: 48rpx; }
+.deco-2 { top: 52rpx; right: 60rpx; }
+.deco-3 { bottom: 40rpx; left: 80rpx; }
+.deco-4 { bottom: 48rpx; right: 72rpx; }
+
+.section-card {
+  background: var(--bg-card);
+  border-radius: var(--r-lg);
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.section-desc {
+  color: var(--text-light);
+}
+
+.family-name-input,
+.field-input {
+  border-color: var(--border);
+  border-radius: var(--r-md);
+  color: var(--text);
+  background: #fff;
+}
+
+.family-name-input:focus,
+.field-input:focus {
+  border-color: var(--primary);
+}
+
+.role-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 8rpx;
+}
+
+.role-pill {
+  padding: 14rpx 26rpx;
+  border-radius: var(--r-pill);
+  background: var(--bg-soft);
+  color: var(--text-mid);
+  font-size: 24rpx;
+}
+
+.role-pill.active {
+  background: var(--primary-bg);
+  color: var(--primary-deep);
+  font-weight: 700;
+}
+
+.child-card {
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.child-form-card {
+  border: 3rpx dashed var(--primary);
+  background: var(--primary-bg);
+}
+
+.avatar-upload-text {
+  color: var(--primary-deep);
+}
+
+.btn-add-child {
+  background: var(--bg-soft);
+  color: var(--text);
+  border: none;
+  border-radius: var(--r-pill);
+}
+
+.btn-next {
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-primary);
+}
+
+.btn-next[disabled] {
+  background: var(--primary-soft);
+  color: #fff;
+}
+
+.invite-code-display {
+  background: var(--bg-soft);
+  border-radius: var(--r-md);
+}
+
+.invite-code-text,
+.copy-btn {
+  color: var(--primary-deep);
+}
+
+.copy-btn {
+  border-color: var(--primary);
+  border-radius: var(--r-pill);
+}
+
+.no-qr-tip {
+  background: var(--mint-soft);
+}
+
+.no-qr-tip text {
+  color: var(--mint-deep);
 }

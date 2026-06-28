@@ -1,0 +1,88 @@
+<!-- pages/activity-history/activity-history.wxml -->
+<view class="page-wrap">
+  <view class="page-header">
+    <view class="page-title">活动历史</view>
+  </view>
+
+  <!-- 月度总览 -->
+  <view class="overview-card" wx:if="{{overview}}">
+    <view class="ov-label">本月统计</view>
+    <view class="ov-stats">
+      <view class="ov-stat">
+        <view class="ov-num">{{overview.total}}</view>
+        <view class="ov-tag">总活动</view>
+      </view>
+      <view class="ov-stat">
+        <view class="ov-num">{{overview.done}}</view>
+        <view class="ov-tag">已完成</view>
+      </view>
+      <view class="ov-stat">
+        <view class="ov-num">{{overview.leave}}</view>
+        <view class="ov-tag">请假</view>
+      </view>
+      <view class="ov-stat">
+        <view class="ov-num">{{overview.pending}}</view>
+        <view class="ov-tag">待上课</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 类型筛选 -->
+  <view class="pill-options" style="margin-bottom: 24rpx;">
+    <view class="p-opt {{filterType === '' ? 'active-primary' : ''}}" bindtap="onFilterType" data-type="">全部</view>
+    <view class="p-opt {{filterType === 'interest' ? 'active-primary' : ''}}" bindtap="onFilterType" data-type="interest">🎨 兴趣班</view>
+    <view class="p-opt {{filterType === 'class' ? 'active-primary' : ''}}" bindtap="onFilterType" data-type="class">📚 辅导课</view>
+    <view class="p-opt {{filterType === 'school' ? 'active-primary' : ''}}" bindtap="onFilterType" data-type="school">🏫 上学</view>
+  </view>
+
+  <!-- 进行中 -->
+  <view class="section-title" wx:if="{{inProgressList.length > 0}}">进行中 · {{inProgressList.length}} 项</view>
+
+  <view class="progress-card" wx:for="{{inProgressList}}" wx:key="_id"
+        bindtap="onActivityTap" data-id="{{item._id}}"
+        wx:if="{{filterType === '' || item.type === filterType}}">
+    <view class="pc-head">
+      <view>
+        <view class="pc-title">{{item.typeIcon}} {{item.title}}</view>
+        <view class="pc-sub">{{item.childName}} · {{item.repeatText}}</view>
+      </view>
+      <view class="pc-percent">{{item.percent}}%</view>
+    </view>
+    <view class="progress-bar">
+      <view class="pb-fill" style="width: {{item.percent}}%;"></view>
+    </view>
+    <view class="progress-stats">
+      <view>计划 <text class="ps-num">{{item.totalSessions}}</text> 节</view>
+      <view class="ps-done">已完成 <text class="ps-num">{{item.completedSessions}}</text></view>
+      <view class="ps-left">剩余 <text class="ps-num">{{item.leftSessions}}</text></view>
+    </view>
+  </view>
+
+  <!-- 已完成 -->
+  <view class="section-title" wx:if="{{completedList.length > 0}}">已完成 · {{completedList.length}} 项</view>
+
+  <view class="progress-card completed" wx:for="{{completedList}}" wx:key="_id"
+        bindtap="onActivityTap" data-id="{{item._id}}"
+        wx:if="{{filterType === '' || item.type === filterType}}">
+    <view class="pc-head">
+      <view>
+        <view class="pc-title">{{item.typeIcon}} {{item.title}}</view>
+        <view class="pc-sub">{{item.childName}} · 已完成</view>
+      </view>
+      <view class="pc-percent done">✓ 100%</view>
+    </view>
+    <view class="progress-bar">
+      <view class="pb-fill" style="width: 100%; background: var(--mint);"></view>
+    </view>
+    <view class="progress-stats">
+      <view>计划 <text class="ps-num">{{item.totalSessions}}</text> 节</view>
+      <view class="ps-done">已完成 <text class="ps-num">{{item.completedSessions}}</text></view>
+      <view class="ps-left">剩余 <text class="ps-num">0</text></view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:if="{{inProgressList.length === 0 && completedList.length === 0 && !loading}}">
+    <view class="empty-icon">📊</view>
+    <view class="empty-text">暂无活动历史</view>
+  </view>
+</view>
