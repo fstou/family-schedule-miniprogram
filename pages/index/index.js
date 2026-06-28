@@ -297,6 +297,18 @@ Page({
     this.loadActivities();
   },
 
+  shiftMonth(date, delta) {
+    const source = new Date(date);
+    const targetMonthFirstDay = new Date(source.getFullYear(), source.getMonth() + delta, 1);
+    const lastDay = new Date(
+      targetMonthFirstDay.getFullYear(),
+      targetMonthFirstDay.getMonth() + 1,
+      0
+    ).getDate();
+    targetMonthFirstDay.setDate(Math.min(source.getDate(), lastDay));
+    return dateUtil.formatDate(targetMonthFirstDay);
+  },
+
   // 上一天/周/月
   onPrevDate() {
     const { currentDate, currentView } = this.data;
@@ -308,9 +320,7 @@ Page({
       d.setDate(d.getDate() - 7);
       newDate = dateUtil.formatDate(d);
     } else if (currentView === 'month') {
-      const d = new Date(currentDate);
-      d.setMonth(d.getMonth() - 1);
-      newDate = dateUtil.formatDate(d);
+      newDate = this.shiftMonth(currentDate, -1);
     }
     this.setData({ currentDate: newDate });
     this.loadActivities();
@@ -327,9 +337,7 @@ Page({
       d.setDate(d.getDate() + 7);
       newDate = dateUtil.formatDate(d);
     } else if (currentView === 'month') {
-      const d = new Date(currentDate);
-      d.setMonth(d.getMonth() + 1);
-      newDate = dateUtil.formatDate(d);
+      newDate = this.shiftMonth(currentDate, 1);
     }
     this.setData({ currentDate: newDate });
     this.loadActivities();

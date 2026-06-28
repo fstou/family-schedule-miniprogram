@@ -77,8 +77,16 @@
   box-shadow: var(--shadow-sm);
 }
 
+.nav-btn-wide {
+  width: 132rpx;
+  border-radius: var(--r-pill);
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
 .nav-current {
   text-align: center;
+  min-width: 0;
 }
 
 .nav-today {
@@ -91,6 +99,20 @@
   font-weight: 700;
   color: var(--primary-deep);
   margin-top: 4rpx;
+}
+
+.period-nav {
+  gap: 16rpx;
+}
+
+.period-current {
+  flex: 1;
+}
+
+.period-current .nav-date {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 今日概览 */

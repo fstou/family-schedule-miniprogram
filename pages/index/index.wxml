@@ -94,6 +94,15 @@
 
   <!-- 周视图 -->
   <block wx:if="{{currentView === 'week'}}">
+    <view class="date-nav period-nav">
+      <view class="nav-btn nav-btn-wide" bindtap="onPrevDate">‹ 上周</view>
+      <view class="nav-current period-current">
+        <view class="nav-today">周视图</view>
+        <view class="nav-date">{{dateTitle}}</view>
+      </view>
+      <view class="nav-btn nav-btn-wide" bindtap="onNextDate">下周 ›</view>
+    </view>
+
     <view class="week-grid">
       <view class="week-cell {{item.isToday ? 'today' : ''}}" wx:for="{{weekDays}}" wx:key="date"
             bindtap="onDayTap" data-date="{{item.date}}">
@@ -135,6 +144,15 @@
 
   <!-- 月视图 -->
   <block wx:if="{{currentView === 'month'}}">
+    <view class="date-nav period-nav">
+      <view class="nav-btn nav-btn-wide" bindtap="onPrevDate">‹ 上月</view>
+      <view class="nav-current period-current">
+        <view class="nav-today">月视图</view>
+        <view class="nav-date">{{dateTitle}}</view>
+      </view>
+      <view class="nav-btn nav-btn-wide" bindtap="onNextDate">下月 ›</view>
+    </view>
+
     <view class="card month-card">
       <view class="month-grid">
         <view class="mc-head">一</view>
