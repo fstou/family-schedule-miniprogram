@@ -3,7 +3,7 @@
   <!-- 顶部操作 -->
   <view class="detail-header">
     <view class="btn btn-ghost btn-sm" bindtap="onBack">‹ 返回</view>
-    <view class="header-actions">
+    <view class="header-actions" wx:if="{{canManageActivity}}">
       <view class="btn btn-outline btn-sm" bindtap="onEdit">编辑</view>
       <view class="btn btn-outline btn-sm danger-btn" bindtap="onDelete">删除</view>
     </view>
@@ -100,7 +100,7 @@
   </view>
 
   <!-- 上课历史 -->
-  <view class="section-title">上课历史 · 点击修改状态</view>
+  <view class="section-title">{{canManageActivity ? '上课历史 · 点击修改状态' : '上课历史'}}</view>
 
   <view class="history-item" wx:for="{{historyList}}" wx:key="_id"
         bindtap="onChangeStatus" data-id="{{item._id}}">

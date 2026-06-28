@@ -53,7 +53,8 @@ App({
     const publicRoutes = [
       'pages/welcome/welcome',
       'pages/create-family/create-family',
-      'pages/join-family/join-family'
+      'pages/join-family/join-family',
+      'pages/child-bind/child-bind'
     ];
     const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
     const currentRoute = pages.length > 0

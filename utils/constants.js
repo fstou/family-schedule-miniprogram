@@ -10,6 +10,7 @@ const ROLE_LABEL_MAP = {
   'grandfather_m': '姥爷',
   'grandmother_m': '姥姥',
   'aunt': '阿姨',
+  'child': '孩子',
   'other': '其他'
 };
 

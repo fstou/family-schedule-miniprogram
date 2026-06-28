@@ -14,6 +14,7 @@ exports.main = async (event, context) => {
     'families',
     'family_members',
     'children',
+    'child_bind_tokens',
     'activities',
     'activity_types'
   ];
@@ -89,6 +90,7 @@ exports.main = async (event, context) => {
     'families',
     'family_members',
     'children',
+    'child_bind_tokens',
     'activities'
   ];
 

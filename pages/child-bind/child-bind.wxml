@@ -1,0 +1,43 @@
+<!-- pages/child-bind/child-bind.wxml -->
+<view class="bind-page">
+  <view class="bind-hero">
+    <view class="hero-kicker">日程帮</view>
+    <view class="hero-title">绑定孩子微信</view>
+    <view class="hero-sub">绑定后，这个微信可以直接查看家庭日程。</view>
+  </view>
+
+  <view class="code-card">
+    <view class="field-label">绑定码</view>
+    <view class="code-row">
+      <input class="code-input" cursor-color="#FF7A5C"
+             value="{{code}}" bindinput="onInputCode"
+             maxlength="12" placeholder="请输入绑定码"
+             placeholder-style="color:#A89E92;" />
+      <view class="btn btn-ghost btn-sm" bindtap="loadPreview">{{loading ? '查询中' : '查询'}}</view>
+    </view>
+    <view class="error-text" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+  </view>
+
+  <view class="preview-card" wx:if="{{preview}}">
+    <view class="preview-family">{{preview.familyName}}</view>
+    <view class="child-row">
+      <image class="child-avatar child-avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"/>
+      <view class="child-avatar" wx:else style="background: {{preview.childColor}};">{{preview.childName[0]}}</view>
+      <view class="child-info">
+        <view class="child-name">{{preview.childName}}</view>
+        <view class="child-meta">{{preview.school || '未填写学校'}} · {{preview.grade || '未填写年级'}}</view>
+      </view>
+    </view>
+    <view class="bind-note">
+      当前微信将作为这个孩子的登录微信。若已绑定其他微信，需要家长先在孩子资料页解绑。
+    </view>
+  </view>
+
+  <view class="bottom-actions">
+    <button class="bind-btn {{(!preview || binding) ? 'disabled' : ''}}"
+            bindtap="onBindWechat"
+            disabled="{{!preview || binding}}">
+      {{binding ? '绑定中...' : '确认绑定并进入'}}
+    </button>
+  </view>
+</view>

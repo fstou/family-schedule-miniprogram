@@ -14,6 +14,7 @@ const DELETE_ORDER = [
   'activity_attendance',
   'activity_types',
   'activities',
+  'child_bind_tokens',
   'children',
   'family_members',
   'families'
@@ -154,6 +155,7 @@ async function buildDeletePlan(familyIds) {
     activity_attendance: attendance,
     activity_types: await collectIdsByFamilyId('activity_types', familyIds),
     activities,
+    child_bind_tokens: await collectIdsByFamilyId('child_bind_tokens', familyIds),
     children: await collectIdsByFamilyId('children', familyIds),
     family_members: await collectIdsByFamilyId('family_members', familyIds),
     families: familyIds

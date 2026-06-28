@@ -23,7 +23,8 @@ Page({
     // 历史记录
     historyList: [],
     // 当前查看日期
-    currentDate: ''
+    currentDate: '',
+    canManageActivity: true
   },
 
   async onLoad(options) {
@@ -84,7 +85,7 @@ Page({
               }))
             );
             familyMembers = await avatarUtil.resolveAvatarUrls(
-              (familyRes.result.data.members || []).map(member => ({
+              (familyRes.result.data.members || []).filter(member => member.role !== 'child').map(member => ({
                 ...member,
                 shortName: this.getShortName(member.name)
               }))
@@ -120,7 +121,8 @@ Page({
           typeFg,
           repeatText,
           progress,
-          loading: false
+          loading: false,
+          canManageActivity: app.globalData.userInfo?.role !== 'child'
         });
 
         wx.setNavigationBarTitle({ title: activity.title });
@@ -343,6 +345,10 @@ Page({
   },
 
   onEdit() {
+    if (!this.data.canManageActivity) {
+      wx.showToast({ title: '孩子账号暂不支持编辑活动', icon: 'none' });
+      return;
+    }
     wx.navigateTo({ url: `/pages/edit/edit?id=${this.data.activityId}` });
   },
 
@@ -351,6 +357,10 @@ Page({
   },
 
   onDelete() {
+    if (!this.data.canManageActivity) {
+      wx.showToast({ title: '孩子账号暂不支持删除活动', icon: 'none' });
+      return;
+    }
     wx.showModal({
       title: '确认删除',
       content: '确定要删除这个活动吗？',
@@ -382,6 +392,10 @@ Page({
 
   // 修改某次上课状态
   onChangeStatus(e) {
+    if (!this.data.canManageActivity) {
+      wx.showToast({ title: '孩子账号暂不支持修改状态', icon: 'none' });
+      return;
+    }
     const instanceId = e.currentTarget.dataset.id;
     const status = e.currentTarget.dataset.status;
     const self = this;

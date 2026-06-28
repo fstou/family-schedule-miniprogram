@@ -43,6 +43,7 @@ exports.main = async (event, context) => {
       school: event.school || '',
       grade: event.grade || '',
       notes: event.notes || '',
+      wechatBindStatus: 'unbound',
       createdAt: db.serverDate(),
       updatedAt: db.serverDate()
     };

@@ -160,7 +160,16 @@
   flex: 1;
 }
 
+.family-child-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
+}
+
 .family-child-name {
+  min-width: 0;
+  flex: 1;
   font-size: 30rpx;
   line-height: 1.25;
   font-weight: 800;
@@ -168,6 +177,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.family-child-bind {
+  flex: 0 0 auto;
+  max-width: 92rpx;
+  min-height: 34rpx;
+  padding: 0 10rpx;
+  border-radius: var(--r-pill);
+  background: var(--bg-soft);
+  color: var(--text-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18rpx;
+  line-height: 1;
+  font-weight: 800;
+  box-sizing: border-box;
+}
+
+.family-child-bind.bound {
+  background: var(--mint-soft);
+  color: var(--mint-deep);
 }
 
 .family-child-meta {

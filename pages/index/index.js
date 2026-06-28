@@ -28,7 +28,8 @@ Page({
       timeRange: 'week'         // today/week/month/custom
     },
     familyMembers: [],          // 用于过滤面板的成员列表
-    todayStats: null            // 日视图今日概览
+    todayStats: null,           // 日视图今日概览
+    canManageSchedule: true
   },
 
   async onLoad() {
@@ -99,16 +100,19 @@ Page({
       });
       if (res.result.code === 0 && res.result.data.members) {
         const { family, members = [] } = res.result.data;
+        const visibleMembers = members.filter(member => member.role !== 'child');
         const displayMembers = await avatarUtil.resolveAvatarUrls(
-          members.map(member => ({
+          visibleMembers.map(member => ({
             ...member,
             shortName: this.getShortName(member.name)
           }))
         );
+        const currentRole = app.globalData.userInfo?.role || '';
         this.setData({
           familyMembers: displayMembers,
           familyName: family?.name || '日程帮家庭',
-          memberCount: displayMembers.filter(member => member.status !== 'pending').length
+          memberCount: displayMembers.filter(member => member.status !== 'pending').length,
+          canManageSchedule: currentRole !== 'child'
         });
       }
     } catch (err) {
@@ -343,6 +347,10 @@ Page({
   },
 
   onAddActivity() {
+    if (!this.data.canManageSchedule) {
+      wx.showToast({ title: '孩子账号暂不支持新建活动', icon: 'none' });
+      return;
+    }
     wx.navigateTo({ url: '/pages/edit/edit' });
   },
 

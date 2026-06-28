@@ -71,6 +71,18 @@ exports.main = async (event, context) => {
       .doc(id)
       .update({ data: updateObj });
 
+    if (child.wechatMemberId) {
+      const memberUpdate = { updatedAt: db.serverDate() };
+      ['name', 'color', 'avatar'].forEach(field => {
+        if (updateObj[field] !== undefined) {
+          memberUpdate[field] = updateObj[field];
+        }
+      });
+      await db.collection('family_members')
+        .doc(child.wechatMemberId)
+        .update({ data: memberUpdate });
+    }
+
     return {
       code: 0,
       msg: 'success'

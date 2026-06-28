@@ -17,7 +17,10 @@ Page({
     },
     avatarUrl: '',       // 头像显示URL（本地临时路径或云存储临时链接）
     avatarFileID: '',    // 云存储 fileID
-    avatarChanged: false  // 头像是否有变更
+    avatarChanged: false,  // 头像是否有变更
+    isWechatBound: false,
+    bindInvite: null,
+    isCreatingBindInvite: false
   },
 
   async onLoad(options) {
@@ -85,7 +88,9 @@ Page({
             notes: child.notes || ''
           },
           avatarFileID: child.avatar || '',
-          avatarUrl: child.avatar || ''  // 如果有云存储头像，先设为fileID，后续转临时URL
+          avatarUrl: child.avatar || '',  // 如果有云存储头像，先设为fileID，后续转临时URL
+          isWechatBound: child.wechatBindStatus === 'bound' && !!child.wechatOpenId,
+          bindInvite: null
         });
 
         // 获取云存储头像的临时链接
@@ -161,6 +166,111 @@ Page({
   // 输入备注
   onInputNotes(e) {
     this.setData({ 'form.notes': e.detail.value });
+  },
+
+  async onCreateBindInvite() {
+    if (!this.data.isEdit || !this.data.childId) {
+      wx.showToast({ title: '请先保存孩子信息', icon: 'none' });
+      return;
+    }
+    if (this.data.isCreatingBindInvite) return;
+
+    this.setData({ isCreatingBindInvite: true });
+    wx.showLoading({ title: '生成中...' });
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'bindChildWechat',
+        data: {
+          action: 'createInvite',
+          childId: this.data.childId,
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken
+        }
+      });
+      wx.hideLoading();
+
+      if (res.result.code !== 0) {
+        wx.showToast({ title: res.result.msg || '生成失败', icon: 'none' });
+        this.setData({ isCreatingBindInvite: false });
+        return;
+      }
+
+      this.setData({
+        bindInvite: res.result.data,
+        isCreatingBindInvite: false
+      });
+      wx.showToast({ title: '已生成绑定邀请', icon: 'success' });
+    } catch (err) {
+      wx.hideLoading();
+      console.error('生成绑定邀请失败:', err);
+      wx.showToast({ title: '生成失败', icon: 'none' });
+      this.setData({ isCreatingBindInvite: false });
+    }
+  },
+
+  onCopyBindCode() {
+    if (!this.data.bindInvite?.code) return;
+    wx.setClipboardData({
+      data: this.data.bindInvite.code,
+      success: () => wx.showToast({ title: '已复制绑定码', icon: 'success' })
+    });
+  },
+
+  onUnbindWechat() {
+    wx.showModal({
+      title: '解绑孩子微信',
+      content: '解绑后，孩子将不能再用自己的微信登录日程帮。可以之后重新生成绑定邀请。',
+      confirmText: '确认解绑',
+      confirmColor: '#E8587C',
+      success: async (modalRes) => {
+        if (!modalRes.confirm) return;
+        await this.confirmUnbindWechat();
+      }
+    });
+  },
+
+  async confirmUnbindWechat() {
+    wx.showLoading({ title: '解绑中...' });
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'bindChildWechat',
+        data: {
+          action: 'unbind',
+          childId: this.data.childId,
+          familyId: app.globalData.familyId,
+          familyToken: app.globalData.familyToken
+        }
+      });
+      wx.hideLoading();
+
+      if (res.result.code !== 0) {
+        wx.showToast({ title: res.result.msg || '解绑失败', icon: 'none' });
+        return;
+      }
+
+      this.setData({
+        isWechatBound: false,
+        bindInvite: null
+      });
+      wx.showToast({ title: '已解绑', icon: 'success' });
+    } catch (err) {
+      wx.hideLoading();
+      console.error('解绑失败:', err);
+      wx.showToast({ title: '解绑失败', icon: 'none' });
+    }
+  },
+
+  onShareAppMessage(e = {}) {
+    if (e.from === 'button' && e.target?.dataset?.share === 'childBind' && this.data.bindInvite?.code) {
+      return {
+        title: `邀请${this.data.form.name || '孩子'}绑定日程帮`,
+        path: `/pages/child-bind/child-bind?code=${this.data.bindInvite.code}`
+      };
+    }
+    return {
+      title: '日程帮',
+      path: '/pages/welcome/welcome'
+    };
   },
 
   // 保存

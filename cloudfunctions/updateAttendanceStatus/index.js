@@ -32,7 +32,11 @@ exports.main = async (event, context) => {
     if (callerRes.data.length === 0) {
       return { code: -1, msg: '成员不存在或无权操作' };
     }
-    const memberId = callerRes.data[0]._id;
+    const caller = callerRes.data[0];
+    if (caller.role === 'child') {
+      return { code: -1, msg: '孩子账号暂不支持修改状态' };
+    }
+    const memberId = caller._id;
 
     // 检查活动归属
     const actRes = await db.collection('activities').doc(activityId).get();

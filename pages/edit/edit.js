@@ -49,6 +49,11 @@ Page({
 
   async onLoad(options) {
     await app.waitForInit();
+    if (app.globalData.userInfo?.role === 'child') {
+      wx.showToast({ title: '孩子账号暂不支持编辑活动', icon: 'none' });
+      wx.switchTab({ url: '/pages/index/index' });
+      return;
+    }
     if (options.id) {
       this.setData({ isEdit: true, activityId: options.id });
       await this.loadActivityForEdit(options.id);
@@ -99,7 +104,7 @@ Page({
       });
       if (res.result.code === 0 && res.result.data.members) {
         const familyMembers = await avatarUtil.resolveAvatarUrls(
-          res.result.data.members.map(member => ({
+          res.result.data.members.filter(member => member.role !== 'child').map(member => ({
             ...member,
             shortName: this.getShortName(member.name)
           }))

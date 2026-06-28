@@ -99,6 +99,132 @@
   background: #fff;
 }
 
+.bind-section {
+  border: 2rpx solid var(--border);
+}
+
+.bind-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.bind-title {
+  color: var(--text);
+  font-size: 30rpx;
+  font-weight: 800;
+}
+
+.bind-sub {
+  margin-top: 8rpx;
+  color: var(--text-light);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.bind-status {
+  flex: 0 0 auto;
+  min-height: 44rpx;
+  padding: 0 18rpx;
+  border-radius: var(--r-pill);
+  background: var(--bg-soft);
+  color: var(--text-light);
+  display: flex;
+  align-items: center;
+  font-size: 22rpx;
+  font-weight: 800;
+}
+
+.bind-status.bound {
+  background: var(--mint-soft);
+  color: var(--mint-deep);
+}
+
+.bind-desc {
+  margin-top: 20rpx;
+  color: var(--text-mid);
+  font-size: 24rpx;
+  line-height: 1.55;
+}
+
+.bind-invite {
+  margin-top: 22rpx;
+  padding: 22rpx 24rpx;
+  border-radius: var(--r-md);
+  background: var(--primary-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.bind-code-label {
+  color: var(--text-light);
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.bind-code {
+  margin-top: 6rpx;
+  color: var(--primary-deep);
+  font-size: 36rpx;
+  font-weight: 900;
+  letter-spacing: 5rpx;
+}
+
+.bind-expire {
+  color: var(--text-light);
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.bind-actions {
+  margin-top: 22rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.bind-action {
+  min-height: 68rpx;
+  margin: 0;
+  padding: 0 24rpx;
+  border: none;
+  border-radius: var(--r-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bind-action::after {
+  border: none;
+}
+
+.bind-action.primary {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow-primary);
+}
+
+.bind-action.share {
+  background: var(--mint-soft);
+  color: var(--mint-deep);
+}
+
+.bind-action.ghost {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.bind-action.danger {
+  background: #FBD8E2;
+  color: var(--rose);
+}
+
 /* 颜色选择 */
 .color-options {
   display: flex;

@@ -35,6 +35,9 @@ exports.main = async (event, context) => {
     }
     const userId = callerRes.data[0]._id;
     const userRole = callerRes.data[0].role || '';
+    if (userRole === 'child') {
+      return { code: -1, msg: '孩子账号暂不支持编辑活动' };
+    }
 
     const { id } = event;
 

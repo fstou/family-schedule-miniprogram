@@ -64,6 +64,45 @@
     </view>
   </view>
 
+  <view class="form-section bind-section" wx:if="{{isEdit}}">
+    <view class="bind-head">
+      <view>
+        <view class="bind-title">孩子微信绑定</view>
+        <view class="bind-sub">可选功能，不影响家长继续管理日程</view>
+      </view>
+      <view class="bind-status {{isWechatBound ? 'bound' : ''}}">
+        {{isWechatBound ? '已绑定' : '未绑定'}}
+      </view>
+    </view>
+
+    <view class="bind-desc">
+      生成邀请后发给孩子，孩子用自己的微信打开并确认，即可登录日程帮查看家庭日程。
+    </view>
+
+    <view class="bind-invite" wx:if="{{bindInvite}}">
+      <view>
+        <view class="bind-code-label">绑定码</view>
+        <view class="bind-code">{{bindInvite.code}}</view>
+      </view>
+      <view class="bind-expire">7 天内有效</view>
+    </view>
+
+    <view class="bind-actions">
+      <button class="bind-action primary" bindtap="onCreateBindInvite">
+        {{isCreatingBindInvite ? '生成中...' : (isWechatBound ? '重新生成邀请' : '生成绑定邀请')}}
+      </button>
+      <button class="bind-action share" wx:if="{{bindInvite}}" open-type="share" data-share="childBind">
+        发给孩子
+      </button>
+      <button class="bind-action ghost" wx:if="{{bindInvite}}" bindtap="onCopyBindCode">
+        复制绑定码
+      </button>
+      <button class="bind-action danger" wx:if="{{isWechatBound}}" bindtap="onUnbindWechat">
+        解绑微信
+      </button>
+    </view>
+  </view>
+
   <view class="submit-section">
     <button class="btn-save" bindtap="onSave">保存</button>
     <button class="btn-delete" bindtap="onDelete" wx:if="{{isEdit}}">删除</button>

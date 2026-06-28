@@ -10,7 +10,7 @@
       <view class="icon-btn" bindtap="onShowFilter">
         <text class="iconfont">筛选</text>
       </view>
-      <view class="btn btn-primary btn-sm" bindtap="onAddActivity">
+      <view class="btn btn-primary btn-sm" wx:if="{{canManageSchedule}}" bindtap="onAddActivity">
         <text>+ 新建</text>
       </view>
     </view>

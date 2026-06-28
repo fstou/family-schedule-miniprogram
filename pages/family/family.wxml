@@ -76,7 +76,12 @@
       <image class="family-child-avatar family-child-avatar-image" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
       <view class="family-child-avatar" wx:else style="background: {{item.color}};">{{item.shortName}}</view>
       <view class="family-child-info">
-        <view class="family-child-name">{{item.name}}</view>
+        <view class="family-child-name-row">
+          <view class="family-child-name">{{item.name}}</view>
+          <view class="family-child-bind {{item.wechatBindStatus === 'bound' ? 'bound' : ''}}">
+            {{item.wechatBindStatus === 'bound' ? '已绑微信' : '未绑'}}
+          </view>
+        </view>
         <view class="family-child-meta">{{item.school || '未填写学校'}} · {{item.grade || '未填写年级'}}</view>
       </view>
     </view>

@@ -60,6 +60,41 @@ exports.main = async (event, context) => {
       .doc(id)
       .remove();
 
+    // 清理孩子微信绑定产生的成员记录
+    const childMemberIds = [];
+    if (child.wechatMemberId) {
+      childMemberIds.push(child.wechatMemberId);
+    }
+    const childMemberRes = await db.collection('family_members')
+      .where({ familyId, childId: id, role: 'child' })
+      .get();
+    childMemberRes.data.forEach(member => {
+      if (!childMemberIds.includes(member._id)) {
+        childMemberIds.push(member._id);
+      }
+    });
+    for (const memberId of childMemberIds) {
+      try {
+        await db.collection('family_members').doc(memberId).remove();
+      } catch (err) {
+        console.warn('[deleteChild] 清理孩子成员失败:', memberId, err.message);
+      }
+    }
+
+    // 作废该孩子未使用的绑定邀请
+    try {
+      await db.collection('child_bind_tokens')
+        .where({ familyId, childId: id, status: 'active' })
+        .update({
+          data: {
+            status: 'revoked',
+            updatedAt: db.serverDate()
+          }
+        });
+    } catch (err) {
+      // 旧环境可能还没有 child_bind_tokens 集合，忽略即可。
+    }
+
     // 清理关联活动中的 childId 和 childIds 引用
     // 查出所有 childIds 数组中包含该ID的活动，逐一清理
     const MAX_LIMIT = 100;

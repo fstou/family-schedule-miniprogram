@@ -3,6 +3,7 @@
     "pages/welcome/welcome",
     "pages/create-family/create-family",
     "pages/join-family/join-family",
+    "pages/child-bind/child-bind",
     "pages/index/index",
     "pages/detail/detail",
     "pages/edit/edit",

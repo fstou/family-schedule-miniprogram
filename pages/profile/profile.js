@@ -47,7 +47,7 @@ Page({
           'father': '爸爸', 'mother': '妈妈',
           'grandfather_p': '爷爷', 'grandmother_p': '奶奶',
           'grandfather_m': '姥爷', 'grandmother_m': '姥姥',
-          'aunt': '阿姨', 'other': '其他'
+          'aunt': '阿姨', 'child': '孩子', 'other': '其他'
         };
         this.setData({
           userInfo: user,

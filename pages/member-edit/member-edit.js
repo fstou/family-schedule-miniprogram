@@ -18,7 +18,8 @@ Page({
     avatarColor: '#5B9BD5',
     avatarUrl: '',
     avatarFileID: '',
-    avatarChanged: false
+    avatarChanged: false,
+    isChildAccount: false
   },
 
   async onLoad(options) {
@@ -52,7 +53,8 @@ Page({
           avatarColor: m.color || '#5B9BD5',
           avatarFileID: m.avatar || '',
           avatarUrl: memberWithAvatar.avatarUrl || '',
-          selectedChildIds: m.responsibleChildIds || []
+          selectedChildIds: m.responsibleChildIds || [],
+          isChildAccount: m.role === 'child'
         });
       }
     } catch (err) {

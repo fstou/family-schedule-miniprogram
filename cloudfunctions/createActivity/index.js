@@ -28,7 +28,11 @@ exports.main = async (event, context) => {
     if (callerRes.data.length === 0) {
       return { code: -1, msg: '成员不存在或无权操作' };
     }
-    const createdBy = callerRes.data[0]._id;
+    const caller = callerRes.data[0];
+    if (caller.role === 'child') {
+      return { code: -1, msg: '孩子账号暂不支持新建活动' };
+    }
+    const createdBy = caller._id;
 
     // 兼容旧字段 childId → childIds
     let childIds = event.childIds || [];

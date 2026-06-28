@@ -41,6 +41,17 @@
   margin-bottom: 40rpx;
 }
 
+.child-account-note {
+  margin: -8rpx 0 32rpx;
+  padding: 22rpx 24rpx;
+  border-radius: var(--r-md);
+  background: var(--primary-bg);
+  color: var(--text-mid);
+  font-size: 24rpx;
+  line-height: 1.5;
+  font-weight: 700;
+}
+
 .perm-row {
   display: flex;
   gap: 16rpx;

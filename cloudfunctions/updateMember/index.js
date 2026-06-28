@@ -57,6 +57,22 @@ exports.main = async (event, context) => {
         safeUpdates[field] = updates[field];
       }
     });
+
+    // 普通成员只能编辑自己的基础资料，不能调整角色/权限/负责孩子。
+    if (!callerIsAdmin) {
+      delete safeUpdates.role;
+      delete safeUpdates.isAdmin;
+      delete safeUpdates.responsibleChildIds;
+    }
+
+    // 孩子账号由孩子档案绑定产生，角色和权限固定，避免误改成家长。
+    if (member.role === 'child') {
+      delete safeUpdates.role;
+      delete safeUpdates.isAdmin;
+      delete safeUpdates.responsibleChildIds;
+      safeUpdates.childId = member.childId || '';
+    }
+
     safeUpdates.updatedAt = db.serverDate();
     safeUpdates.updatedBy = caller._id;
 
