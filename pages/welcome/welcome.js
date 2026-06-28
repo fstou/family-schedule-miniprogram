@@ -10,7 +10,9 @@ Page({
     },
     animationStarted: false,
     initDone: false,
-    hasFamily: false
+    hasFamily: false,
+    checkingFamily: false,
+    redirecting: false
   },
 
   async onLoad() {
@@ -20,16 +22,56 @@ Page({
       this.setData({ animationStarted: true });
     }, 100);
 
-    await app.waitForInit();
-    this.setData({
-      initDone: true,
-      hasFamily: !!app.globalData.familyId
-    });
-    // 如果用户已有家庭，2.8 秒后跳转首页（让动画播放完）
-    if (app.globalData.familyId) {
-      setTimeout(() => {
-        wx.switchTab({ url: '/pages/index/index' });
-      }, 2800);
+    await this.checkFamilyStatus({ refresh: false, delay: 2800 });
+  },
+
+  async onShow() {
+    if (!this.data.initDone || this.data.hasFamily || this.data.redirecting) {
+      return;
+    }
+    await this.checkFamilyStatus({ refresh: true });
+  },
+
+  async checkFamilyStatus({ refresh = false, delay = 0 } = {}) {
+    if (this.data.checkingFamily) return;
+    this.setData({ checkingFamily: true });
+
+    try {
+      if (refresh) {
+        await app.refreshUserState();
+      } else {
+        await app.waitForInit();
+      }
+
+      const hasFamily = !!app.globalData.familyId;
+      this.setData({
+        initDone: true,
+        hasFamily
+      });
+
+      if (hasFamily) {
+        this.goHome(delay);
+      }
+    } catch (err) {
+      console.error('检查家庭状态失败:', err);
+      this.setData({ initDone: true });
+    } finally {
+      this.setData({ checkingFamily: false });
+    }
+  },
+
+  goHome(delay = 0) {
+    if (this.data.redirecting) return;
+    this.setData({ redirecting: true });
+
+    const jump = () => {
+      wx.switchTab({ url: '/pages/index/index' });
+    };
+
+    if (delay > 0) {
+      setTimeout(jump, delay);
+    } else {
+      jump();
     }
   },
 

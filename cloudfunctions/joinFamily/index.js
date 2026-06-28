@@ -30,6 +30,40 @@ exports.main = async (event, context) => {
       .get();
 
     if (existingRes.data.length > 0) {
+      const sameFamilyMember = existingRes.data.find(member => member.familyId === family._id);
+      if (sameFamilyMember) {
+        const status = sameFamilyMember.status || 'active';
+        if (status === 'active') {
+          return {
+            code: 0,
+            msg: '您已加入该家庭',
+            data: {
+              familyId: family._id,
+              familyToken: family.familyToken || '',
+              status: 'active'
+            }
+          };
+        }
+        if (status === 'pending') {
+          return {
+            code: 0,
+            msg: '申请已提交，等待管理员审核',
+            data: {
+              familyId: family._id,
+              status: 'pending'
+            }
+          };
+        }
+      }
+
+      const activeMember = existingRes.data.find(member => !member.status || member.status === 'active');
+      if (activeMember) {
+        return { code: -1, msg: '您已加入家庭，请先退出' };
+      }
+      const pendingMember = existingRes.data.find(member => member.status === 'pending');
+      if (pendingMember) {
+        return { code: -1, msg: '您已有待审核的加入申请，请等待管理员审核' };
+      }
       return { code: -1, msg: '您已加入家庭，请先退出' };
     }
 
@@ -56,7 +90,7 @@ exports.main = async (event, context) => {
       msg: '申请已提交，等待管理员审核',
       data: {
         familyId: family._id,
-        familyToken: family.familyToken || ''
+        status: 'pending'
       }
     };
 

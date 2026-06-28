@@ -17,12 +17,18 @@ Page({
 
   async onLoad(options) {
     await app.waitForInit();
-    this.setData({ mode: options.mode === 'invite' ? 'invite' : 'join' });
+    const mode = options.mode === 'invite' ? 'invite' : 'join';
+    this.setData({ mode });
 
-    if (this.data.mode === 'invite') {
+    if (mode === 'invite') {
       // 邀请模式：展示家庭邀请码与二维码
       await this.loadInviteInfo();
     } else {
+      await app.refreshUserState();
+      if (app.globalData.familyId) {
+        wx.switchTab({ url: '/pages/index/index' });
+        return;
+      }
       // 加入模式
       if (options.scene) {
         const scene = decodeURIComponent(options.scene);
@@ -105,6 +111,11 @@ Page({
       });
       this.setData({ isJoining: false });
       if (res.result.code === 0) {
+        if (res.result.data?.status === 'active') {
+          await app.refreshUserState();
+          wx.switchTab({ url: '/pages/index/index' });
+          return;
+        }
         wx.showModal({
           title: '申请已提交',
           content: '请等待家庭管理员审核通过后即可加入',
