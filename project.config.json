@@ -1,7 +1,52 @@
 {
   "description": "日程帮 - 家庭日程协同管理小程序",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "scripts"
+      },
+      {
+        "type": "folder",
+        "value": "tests"
+      },
+      {
+        "type": "folder",
+        "value": "docs"
+      },
+      {
+        "type": "folder",
+        "value": "database"
+      },
+      {
+        "type": "file",
+        "value": "create_icons.py"
+      },
+      {
+        "type": "file",
+        "value": "code-review-report.md"
+      },
+      {
+        "type": "file",
+        "value": "code-review-fix-report.md"
+      },
+      {
+        "type": "file",
+        "value": "code-review-recheck-report.md"
+      },
+      {
+        "type": "file",
+        "value": "code-review-round3-report.md"
+      },
+      {
+        "type": "file",
+        "value": "images/tab-icons-preview.png"
+      },
+      {
+        "type": "file",
+        "value": "images/微信小程序方形图标_头像设计_500x500像素正方形构图__2026-06-25T11-59-48.png"
+      }
+    ],
     "include": []
   },
   "setting": {
