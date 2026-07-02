@@ -29,13 +29,14 @@ Page({
     },
     familyMembers: [],          // 用于过滤面板的成员列表
     todayStats: null,           // 日视图今日概览
-    canManageSchedule: true
+    canManageSchedule: true,
+    emptyStateText: '今天没有安排，享受阳光吧～'
   },
 
   async onLoad() {
     await app.waitForInit();
     const today = dateUtil.getToday();
-    this.setData({ today, currentDate: today });
+    this.setData({ today, currentDate: today, emptyStateText: this.getEmptyStateText() });
     if (!app.globalData.familyId) {
       wx.redirectTo({ url: '/pages/welcome/welcome' });
       return;
@@ -209,14 +210,20 @@ Page({
           const childNames = childIds.map(id => childMap[id]?.name).filter(Boolean).join(' · ');
           const assignees = this.formatAssignees(activity);
           const assigneesText = assignees.map(a => `${a.name || ''}${a.label ? ` ${a.label}` : ''}`.trim()).filter(Boolean).join(' → ');
+          // 测试项2：按孩子颜色着色
+          const displayColor = colorUtil.getActivityDisplayColor(activity, this.data.children);
+          const childColors = colorUtil.getActivityChildColors(activity, this.data.children);
           return {
             ...activity,
             instanceDate: activity.instanceDate || activity.startDate,
-            typeColor: colorUtil.getTypeColor(activity.type),
+            typeColor: displayColor,
+            displayColor,
+            childColors,
+            isMultiChild: childIds.length > 1,
             typeName: activity.typeName || constants.TYPE_NAME_MAP[activity.type] || '其他',
             typeIcon: constants.TYPE_ICON_MAP[activity.type] || '📌',
-            typeBg: constants.TYPE_BG_MAP[activity.type] || '#E8DEF7',
-            typeFg: constants.TYPE_FG_MAP[activity.type] || '#6B4BA8',
+            typeBg: colorUtil.getLightColor(displayColor),
+            typeFg: displayColor,
             endTime,
             durationText: this.formatDuration(activity.startTime, endTime),
             assignees,
@@ -364,8 +371,27 @@ Page({
 
   onDayTap(e) {
     const date = e.currentTarget.dataset.date;
-    this.setData({ currentDate: date, currentView: 'day' });
+    // 测试项3：点击日期不跳转到日视图，仅更新当前选中日期
+    this.setData({ currentDate: date });
     this.loadActivities();
+  },
+
+  // 测试项3：点击"查看日详情"才进入日视图
+  onViewDayDetail() {
+    this.setData({ currentView: 'day' });
+    this.loadActivities();
+  },
+
+  // 测试项4：展开/收起某天的活动列表
+  onToggleExpand(e) {
+    const date = e.currentTarget.dataset.date;
+    const { currentView } = this.data;
+    const listKey = currentView === 'week' ? 'weekDays' : 'monthDays';
+    const list = this.data[listKey];
+    const idx = list.findIndex(item => item.date === date);
+    if (idx < 0) return;
+    const key = `${listKey}[${idx}].expanded`;
+    this.setData({ [key]: !list[idx].expanded });
   },
 
   // ============ 过滤面板 ============
@@ -447,7 +473,9 @@ Page({
         dayName: dateStr === today ? '今' : weekNames[wd],
         dayNum: d.getDate(),
         isToday: dateStr === today,
-        events: []
+        isSelected: dateStr === this.data.currentDate,
+        events: [],
+        expanded: false
       });
     }
     this.setData({ weekDays: days });
@@ -469,12 +497,15 @@ Page({
     for (let i = startDay - 1; i >= 0; i--) {
       const day = prevMonthLastDay - i;
       const pd = new Date(year, month - 1, day);
+      const dateStr = dateUtil.formatDate(pd);
       days.push({
-        date: dateUtil.formatDate(pd),
+        date: dateStr,
         dayNum: day,
         isToday: false,
         isOtherMonth: true,
-        events: []
+        isSelected: dateStr === this.data.currentDate,
+        events: [],
+        expanded: false
       });
     }
 
@@ -486,7 +517,9 @@ Page({
         dayNum: i,
         isToday: dateStr === today,
         isOtherMonth: false,
-        events: []
+        isSelected: dateStr === this.data.currentDate,
+        events: [],
+        expanded: false
       });
     }
 
@@ -494,12 +527,15 @@ Page({
     if (remaining < 7) {
       for (let i = 1; i <= remaining; i++) {
         const nd = new Date(year, month + 1, i);
+        const dateStr = dateUtil.formatDate(nd);
         days.push({
-          date: dateUtil.formatDate(nd),
+          date: dateStr,
           dayNum: i,
           isToday: false,
           isOtherMonth: true,
-          events: []
+          isSelected: dateStr === this.data.currentDate,
+          events: [],
+          expanded: false
         });
       }
     }
@@ -510,18 +546,18 @@ Page({
     const weekDays = this.data.weekDays.map(day => {
       const dayEvents = activities
         .filter(a => a.instanceDate === day.date)
-        .sort((a, b) => a.startTime.localeCompare(b.startTime))
-        .slice(0, 3)
-        .map(a => ({
-          id: a._id,
-          date: a.instanceDate,
-          time: a.startTime,
-          title: a.title,
-          color: a.typeColor
-        }));
-      const totalCount = activities.filter(a => a.instanceDate === day.date).length;
-      const moreCount = totalCount - dayEvents.length;
-      return { ...day, events: dayEvents, moreCount, totalCount };
+        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+      // 测试项4：保留全部活动，收起时前端只显示前2条
+      const visibleEvents = dayEvents.slice(0, 2).map(a => ({
+        id: a._id,
+        date: a.instanceDate,
+        time: a.startTime,
+        title: a.title,
+        color: a.typeColor
+      }));
+      const totalCount = dayEvents.length;
+      const moreCount = totalCount - 2;
+      return { ...day, events: visibleEvents, allEvents: dayEvents, moreCount, totalCount };
     });
     this.setData({ weekDays });
   },
@@ -530,6 +566,7 @@ Page({
     const monthDays = this.data.monthDays.map(day => {
       if (day.isOtherMonth) return day;
       const dayEvents = activities.filter(a => a.instanceDate === day.date);
+      // 测试项4：保留全部活动，收起时前端只显示前3条
       const eventBars = dayEvents.slice(0, 3).map(a => ({ color: a.typeColor }));
       return {
         ...day,
@@ -641,5 +678,13 @@ Page({
       ...child,
       isFilterSelected: selectedChildIds.includes(child._id)
     }));
+  },
+
+  // 测试项11：根据时间段生成空状态文案
+  getEmptyStateText() {
+    const hour = new Date().getHours();
+    if (hour < 12) return '今天没有安排，享受阳光吧～';
+    if (hour < 18) return '下午悠闲，没有活动安排～';
+    return '今晚没有安排，好好休息吧～';
   }
 });

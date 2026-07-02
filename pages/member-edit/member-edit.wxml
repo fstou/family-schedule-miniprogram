@@ -1,71 +1,131 @@
 <!-- pages/member-edit/member-edit.wxml -->
 <view class="page-wrap">
-  <view class="edit-header">
-    <view class="btn btn-ghost btn-sm" bindtap="onCancel">取消</view>
-    <view class="edit-title">编辑成员</view>
-    <view class="btn btn-primary btn-sm" bindtap="onSave">保存</view>
-  </view>
-
-  <view class="avatar-display" bindtap="onChooseAvatar">
-    <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"/>
-    <view class="avatar-fallback" wx:else style="background: {{avatarColor}};">{{shortName || name}}</view>
-  </view>
-  <view class="avatar-hint">点击更换头像</view>
-
-  <view class="form-group">
-    <view class="form-label">姓名</view>
-    <input class="form-input" cursor-color="#FF7A5C" value="{{name}}" bindinput="onInputName" />
-  </view>
-
-  <view class="child-account-note" wx:if="{{isChildAccount}}">
-    孩子账号由家长绑定管理，可在这里更换头像和昵称。
-  </view>
-
-  <view class="form-group" wx:if="{{!isChildAccount}}">
-    <view class="form-label">家庭角色</view>
-    <view class="pill-options">
-      <view class="p-opt {{role === item.value ? 'active-primary' : ''}}"
-            wx:for="{{roleOptions}}" wx:key="value"
-            bindtap="onSelectRole" data-role="{{item.value}}">{{item.label}}</view>
+  <!-- 测试项7/8：查看态 -->
+  <block wx:if="{{mode === 'view'}}">
+    <view class="edit-header">
+      <view class="btn btn-ghost btn-sm" bindtap="onCancel">返回</view>
+      <view class="edit-title">个人信息</view>
+      <view class="header-placeholder"></view>
     </view>
-  </view>
 
-  <view class="form-group" wx:if="{{!isChildAccount}}">
-    <view class="form-label">手机号（选填）</view>
-    <input class="form-input" cursor-color="#FF7A5C" value="{{phone}}" bindinput="onInputPhone" type="number" />
-  </view>
-
-  <view class="form-group" wx:if="{{!isChildAccount}}">
-    <view class="form-label">权限</view>
-    <view class="perm-row">
-      <view class="perm-card {{isAdmin ? 'active' : ''}}" bindtap="onSelectPerm" data-admin="true">
-        <view class="pc-icon">🛡️</view>
-        <view class="pc-name">管理员</view>
-        <view class="pc-desc">可增删改所有</view>
-      </view>
-      <view class="perm-card {{!isAdmin ? 'active' : ''}}" bindtap="onSelectPerm" data-admin="false">
-        <view class="pc-icon">👁️</view>
-        <view class="pc-name">普通成员</view>
-        <view class="pc-desc">仅查看日程</view>
-      </view>
+    <view class="avatar-display">
+      <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"/>
+      <view class="avatar-fallback" wx:else style="background: {{avatarColor}};">{{shortName || name}}</view>
     </view>
-    <view class="hint-text">💡 管理员可添加编辑小孩、添加活动、修改日程、管理成员、邀请并审核新成员</view>
-  </view>
 
-  <view class="form-group" wx:if="{{!isChildAccount}}">
-    <view class="form-label">负责孩子</view>
-    <view class="child-pick">
-      <view class="child-avatar {{selectedChildIds.indexOf(item._id) >= 0 ? 'selected' : ''}}"
-            wx:for="{{children}}" wx:key="_id"
-            bindtap="onToggleChild" data-id="{{item._id}}">
-        <image class="ca-circle ca-image" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
-        <view class="ca-circle" wx:else style="background: {{item.color}};">{{item.shortName}}</view>
-        <view class="ca-name">{{item.name}}</view>
+    <view class="view-info">
+      <view class="vi-row">
+        <text class="vi-label">姓名</text>
+        <text class="vi-value">{{name || '未设置'}}</text>
+      </view>
+
+      <block wx:if="{{!isChildAccount}}">
+        <view class="vi-row">
+          <text class="vi-label">家庭角色</text>
+          <text class="vi-value">{{roleLabel || role}}</text>
+        </view>
+        <view class="vi-row">
+          <text class="vi-label">手机号</text>
+          <text class="vi-value">{{phone || '未设置'}}</text>
+        </view>
+        <view class="vi-row">
+          <text class="vi-label">权限</text>
+          <text class="vi-value">{{isAdmin ? '管理员' : '普通成员'}}</text>
+        </view>
+        <view class="vi-row vi-children-row" wx:if="{{children.length > 0}}">
+          <text class="vi-label">负责孩子</text>
+          <view class="vi-children-list">
+            <view class="vi-child-tag" wx:for="{{children}}" wx:key="_id"
+                  wx:if="{{selectedChildIds.indexOf(item._id) >= 0}}">
+              <view class="vi-child-dot" style="background: {{item.color}};"></view>
+              <text>{{item.name}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <view class="child-account-note" wx:if="{{isChildAccount}}">
+        孩子账号由家长绑定管理。
       </view>
     </view>
-  </view>
 
-  <view class="btn btn-block leave-btn" wx:if="{{!isChildAccount}}" bindtap="onLeaveFamily">
-    <text>退出家庭</text>
-  </view>
+    <!-- 操作按钮 -->
+    <view class="btn btn-primary btn-block" wx:if="{{currentIsAdmin || isSelf}}" bindtap="onEnterEdit">编辑</view>
+    <view class="btn btn-block leave-btn" wx:if="{{isSelf && !isChildAccount}}" bindtap="onLeaveFamily">
+      <text>退出家庭</text>
+    </view>
+    <view class="btn btn-block remove-btn" wx:if="{{currentIsAdmin && !isSelf && !isChildAccount}}" bindtap="onRemoveMember">
+      <text>移除</text>
+    </view>
+  </block>
+
+  <!-- 测试项7/8：编辑态 -->
+  <block wx:if="{{mode === 'edit'}}">
+    <view class="edit-header">
+      <view class="btn btn-ghost btn-sm" bindtap="onCancelEdit">取消</view>
+      <view class="edit-title">编辑成员</view>
+      <view class="btn btn-primary btn-sm" bindtap="onSave">保存</view>
+    </view>
+
+    <view class="avatar-display" bindtap="onChooseAvatar">
+      <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"/>
+      <view class="avatar-fallback" wx:else style="background: {{avatarColor}};">{{shortName || name}}</view>
+    </view>
+    <view class="avatar-hint">点击更换头像</view>
+
+    <view class="form-group">
+      <view class="form-label">姓名</view>
+      <input class="form-input" cursor-color="#FF7A5C" value="{{name}}" bindinput="onInputName" />
+    </view>
+
+    <view class="child-account-note" wx:if="{{isChildAccount}}">
+      孩子账号由家长绑定管理，可在这里更换头像和昵称。
+    </view>
+
+    <view class="form-group" wx:if="{{!isChildAccount}}">
+      <view class="form-label">家庭角色</view>
+      <view class="pill-options">
+        <view class="p-opt {{role === item.value ? 'active-primary' : ''}}"
+              wx:for="{{roleOptions}}" wx:key="value"
+              bindtap="onSelectRole" data-role="{{item.value}}">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="form-group" wx:if="{{!isChildAccount}}">
+      <view class="form-label">手机号（选填）</view>
+      <input class="form-input" cursor-color="#FF7A5C" value="{{phone}}" bindinput="onInputPhone" type="number" />
+    </view>
+
+    <!-- 测试项7：权限字段 — 编辑自己时禁用 -->
+    <view class="form-group" wx:if="{{!isChildAccount}}">
+      <view class="form-label">权限</view>
+      <view class="perm-row {{isSelf ? 'perm-disabled' : ''}}">
+        <view class="perm-card {{isAdmin ? 'active' : ''}}" bindtap="{{isSelf ? '' : 'onSelectPerm'}}" data-admin="true">
+          <view class="pc-icon">🛡️</view>
+          <view class="pc-name">管理员</view>
+          <view class="pc-desc">可增删改所有</view>
+        </view>
+        <view class="perm-card {{!isAdmin ? 'active' : ''}}" bindtap="{{isSelf ? '' : 'onSelectPerm'}}" data-admin="false">
+          <view class="pc-icon">👁️</view>
+          <view class="pc-name">普通成员</view>
+          <view class="pc-desc">仅查看日程</view>
+        </view>
+      </view>
+      <view class="hint-text" wx:if="{{isSelf}}">💡 权限仅管理员可修改</view>
+      <view class="hint-text" wx:else>💡 管理员可添加编辑小孩、添加活动、修改日程、管理成员、邀请并审核新成员</view>
+    </view>
+
+    <view class="form-group" wx:if="{{!isChildAccount}}">
+      <view class="form-label">负责孩子</view>
+      <view class="child-pick">
+        <view class="child-avatar {{selectedChildIds.indexOf(item._id) >= 0 ? 'selected' : ''}}"
+              wx:for="{{children}}" wx:key="_id"
+              bindtap="onToggleChild" data-id="{{item._id}}">
+          <image class="ca-circle ca-image" wx:if="{{item.avatarUrl}}" src="{{item.avatarUrl}}" mode="aspectFill"/>
+          <view class="ca-circle" wx:else style="background: {{item.color}};">{{item.shortName}}</view>
+          <view class="ca-name">{{item.name}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
 </view>

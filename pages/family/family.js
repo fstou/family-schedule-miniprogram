@@ -24,7 +24,8 @@ Page({
     },
     isSavingChild: false,
     showChildForm: false,
-    loading: true
+    loading: true,
+    isAdmin: false
   },
 
   async onLoad() {
@@ -59,6 +60,10 @@ Page({
         );
         const pending = members.filter(m => m.status === 'pending');
 
+        // 测试项8/9/10：计算当前用户是否为管理员
+        const currentUser = app.globalData.userInfo || {};
+        const isAdmin = currentUser.role === 'father' || currentUser.role === 'mother' || currentUser.isAdmin === true;
+
         const weekActivityCount = await this.loadWeekActivityCount();
         const hasChildDraft = !!(
           this.data.newChild.name.trim() ||
@@ -70,6 +75,7 @@ Page({
           members: parents,
           children: kids,
           pendingApprovals: pending,
+          isAdmin,
           stats: {
             memberCount: parents.length,
             childCount: kids.length,
@@ -95,12 +101,58 @@ Page({
 
   onMemberTap(e) {
     const id = e.currentTarget.dataset.id;
-    wx.navigateTo({ url: `/pages/member-edit/member-edit?id=${id}` });
+    // 测试项8：进入查看态而非直接编辑
+    wx.navigateTo({ url: `/pages/member-edit/member-edit?id=${id}&mode=view` });
   },
 
   onChildTap(e) {
     const id = e.currentTarget.dataset.id;
-    wx.navigateTo({ url: `/pages/child-edit/child-edit?id=${id}` });
+    // 测试项10：进入查看态而非直接编辑
+    wx.navigateTo({ url: `/pages/child-edit/child-edit?id=${id}&mode=view` });
+  },
+
+  // 测试项9：管理员修改家庭名称
+  onEditFamilyName() {
+    const currentName = this.data.family?.name || '';
+    wx.showModal({
+      title: '修改家庭名称',
+      editable: true,
+      content: currentName,
+      placeholderText: '请输入新的家庭名称',
+      success: async (r) => {
+        if (r.confirm && r.content) {
+          const newName = r.content.trim();
+          if (newName === currentName) return;
+          if (!newName) {
+            wx.showToast({ title: '名称不能为空', icon: 'none' });
+            return;
+          }
+          wx.showLoading({ title: '保存中...' });
+          try {
+            const res = await wx.cloud.callFunction({
+              name: 'updateFamily',
+              data: {
+                familyId: app.globalData.familyId,
+                familyToken: app.globalData.familyToken,
+                name: newName
+              }
+            });
+            wx.hideLoading();
+            if (res.result.code === 0) {
+              this.setData({ 'family.name': newName });
+              app.globalData.familyName = newName;
+              wx.showToast({ title: '已更新', icon: 'success' });
+            } else {
+              wx.showToast({ title: res.result.msg, icon: 'none' });
+            }
+          } catch (err) {
+            wx.hideLoading();
+            console.error('修改家庭名称失败:', err);
+            wx.showToast({ title: '修改失败', icon: 'none' });
+          }
+        }
+      }
+    });
   },
 
   onInputChildName(e) {

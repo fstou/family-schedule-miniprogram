@@ -16,7 +16,9 @@ exports.main = async (event, context) => {
     'children',
     'child_bind_tokens',
     'activities',
-    'activity_types'
+    'activity_types',
+    'activity_exceptions',
+    'activity_attendance'
   ];
 
   // ==================== 重置模式 ====================

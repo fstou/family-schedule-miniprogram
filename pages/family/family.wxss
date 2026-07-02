@@ -8,7 +8,20 @@
   padding: 16rpx 0 24rpx;
 }
 
-.title-sub { font-size: 24rpx; color: var(--text-light); }
+.title-sub { font-size: 24rpx; color: var(--text-light); display: flex; align-items: center; gap: 8rpx; }
+
+/* 测试项9：家庭名称编辑图标 */
+.edit-family-name-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  font-size: 22rpx;
+  color: var(--primary);
+  background: var(--primary-bg);
+  border-radius: 50%;
+}
 
 .family-overview {
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);

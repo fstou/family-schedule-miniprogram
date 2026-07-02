@@ -1,110 +1,173 @@
-<!--pages/child-edit/child-edit.wxml - 添加/编辑小孩信息-->
+<!--pages/child-edit/child-edit.wxml - 查看/编辑小孩信息-->
 <view class="container">
-  <view class="form-section">
-    <view class="avatar-section" bindtap="onChooseAvatar">
-      <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"/>
-      <view class="avatar" wx:else style="background-color: {{form.color}};">
-        {{form.name ? form.name[0] : '?'}}
-      </view>
-      <text class="avatar-tip">点击上传照片</text>
-    </view>
-  </view>
-
-  <view class="form-section">
-    <view class="form-row">
-      <text class="form-label">姓名/昵称</text>
-      <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入小孩姓名或昵称"
-             placeholder-style="color:#999999;"
-             value="{{form.name}}" bindinput="onInputName"
-             adjust-position="{{true}}"/>
-    </view>
-  </view>
-
-  <view class="form-section">
-    <view class="form-row">
-      <text class="form-label">学校名称</text>
-      <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入学校名称（可选）"
-             placeholder-style="color:#999999;"
-             value="{{form.school}}" bindinput="onInputSchool"
-             adjust-position="{{true}}"/>
-    </view>
-  </view>
-
-  <view class="form-section">
-    <view class="form-row">
-      <text class="form-label">年级</text>
-      <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入年级（可选）"
-             placeholder-style="color:#999999;"
-             value="{{form.grade}}" bindinput="onInputGrade"
-             adjust-position="{{true}}"/>
-    </view>
-  </view>
-
-  <view class="form-section">
-    <view class="form-row">
-      <text class="form-label">标识颜色</text>
-      <view class="color-options">
-        <view class="color-option {{form.color === item ? 'selected' : ''}}"
-              wx:for="{{colorOptions}}" wx:key="*this"
-              style="background-color: {{item}};"
-              bindtap="onSelectColor" data-color="{{item}}">
-          <text class="check-mark" wx:if="{{form.color === item}}">✓</text>
+  <!-- 测试项10：查看态 -->
+  <block wx:if="{{isEdit && mode === 'view'}}">
+    <view class="form-section">
+      <view class="avatar-section">
+        <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"/>
+        <view class="avatar" wx:else style="background-color: {{form.color}};">
+          {{form.name ? form.name[0] : '?'}}
         </view>
       </view>
     </view>
-  </view>
 
-  <view class="form-section">
-    <view class="form-row">
-      <text class="form-label">备注</text>
-      <textarea class="form-textarea" cursor-color="#FF7A5C" placeholder="添加备注（可选）"
-                placeholder-style="color:#999999;"
-                value="{{form.notes}}" bindinput="onInputNotes"
-                maxlength="200" auto-height adjust-position="{{true}}"></textarea>
-    </view>
-  </view>
-
-  <view class="form-section bind-section" wx:if="{{isEdit}}">
-    <view class="bind-head">
-      <view>
-        <view class="bind-title">孩子微信绑定</view>
-        <view class="bind-sub">可选功能，不影响家长继续管理日程</view>
+    <view class="view-info">
+      <view class="vi-row">
+        <text class="vi-label">姓名</text>
+        <text class="vi-value">{{form.name || '未设置'}}</text>
       </view>
-      <view class="bind-status {{isWechatBound ? 'bound' : ''}}">
-        {{isWechatBound ? '已绑定' : '未绑定'}}
+      <view class="vi-row">
+        <text class="vi-label">学校</text>
+        <text class="vi-value">{{form.school || '未设置'}}</text>
+      </view>
+      <view class="vi-row">
+        <text class="vi-label">年级</text>
+        <text class="vi-value">{{form.grade || '未设置'}}</text>
+      </view>
+      <view class="vi-row">
+        <text class="vi-label">标识颜色</text>
+        <view class="vi-color-dot" style="background: {{form.color}};"></view>
+      </view>
+      <view class="vi-row" wx:if="{{form.notes}}">
+        <text class="vi-label">备注</text>
+        <text class="vi-value">{{form.notes}}</text>
+      </view>
+      <view class="vi-row">
+        <text class="vi-label">微信绑定</text>
+        <text class="vi-value">{{isWechatBound ? '已绑定' : '未绑定'}}</text>
       </view>
     </view>
 
-    <view class="bind-desc">
-      生成邀请后发给孩子，孩子用自己的微信打开并确认，即可登录日程帮查看家庭日程。
-    </view>
-
-    <view class="bind-invite" wx:if="{{bindInvite}}">
-      <view>
-        <view class="bind-code-label">绑定码</view>
-        <view class="bind-code">{{bindInvite.code}}</view>
+    <!-- 绑定邀请（管理员可见，查看态下也可用） -->
+    <view class="form-section bind-section" wx:if="{{isAdmin && !isWechatBound}}">
+      <view class="bind-head">
+        <view>
+          <view class="bind-title">孩子微信绑定</view>
+          <view class="bind-sub">邀请孩子用自己的微信登录日程帮</view>
+        </view>
       </view>
-      <view class="bind-expire">7 天内有效</view>
+      <view class="bind-invite" wx:if="{{bindInvite}}">
+        <view>
+          <view class="bind-code-label">绑定码</view>
+          <view class="bind-code">{{bindInvite.code}}</view>
+        </view>
+        <view class="bind-expire">7 天内有效</view>
+      </view>
+      <view class="bind-actions">
+        <button class="bind-action primary" bindtap="onCreateBindInvite">
+          {{isCreatingBindInvite ? '生成中...' : '生成绑定邀请'}}
+        </button>
+        <button class="bind-action share" wx:if="{{bindInvite}}" open-type="share" data-share="childBind">发给孩子</button>
+        <button class="bind-action ghost" wx:if="{{bindInvite}}" bindtap="onCopyBindCode">复制绑定码</button>
+      </view>
     </view>
 
-    <view class="bind-actions">
-      <button class="bind-action primary" bindtap="onCreateBindInvite">
-        {{isCreatingBindInvite ? '生成中...' : (isWechatBound ? '重新生成邀请' : '生成绑定邀请')}}
-      </button>
-      <button class="bind-action share" wx:if="{{bindInvite}}" open-type="share" data-share="childBind">
-        发给孩子
-      </button>
-      <button class="bind-action ghost" wx:if="{{bindInvite}}" bindtap="onCopyBindCode">
-        复制绑定码
-      </button>
-      <button class="bind-action danger" wx:if="{{isWechatBound}}" bindtap="onUnbindWechat">
-        解绑微信
-      </button>
+    <!-- 管理员操作按钮 -->
+    <view class="submit-section" wx:if="{{isAdmin}}">
+      <button class="btn-save" bindtap="onEnterEdit">编辑</button>
     </view>
-  </view>
+  </block>
 
-  <view class="submit-section">
-    <button class="btn-save" bindtap="onSave">保存</button>
-    <button class="btn-delete" bindtap="onDelete" wx:if="{{isEdit}}">删除</button>
-  </view>
+  <!-- 测试项10：编辑态 / 新增态 -->
+  <block wx:if="{{!isEdit || mode === 'edit'}}">
+    <view class="form-section">
+      <view class="avatar-section" bindtap="onChooseAvatar">
+        <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"/>
+        <view class="avatar" wx:else style="background-color: {{form.color}};">
+          {{form.name ? form.name[0] : '?'}}
+        </view>
+        <text class="avatar-tip">点击上传照片</text>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="form-row">
+        <text class="form-label">姓名/昵称</text>
+        <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入小孩姓名或昵称"
+               placeholder-style="color:#999999;"
+               value="{{form.name}}" bindinput="onInputName"
+               adjust-position="{{true}}"/>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="form-row">
+        <text class="form-label">学校名称</text>
+        <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入学校名称（可选）"
+               placeholder-style="color:#999999;"
+               value="{{form.school}}" bindinput="onInputSchool"
+               adjust-position="{{true}}"/>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="form-row">
+        <text class="form-label">年级</text>
+        <input class="form-input" cursor-color="#FF7A5C" placeholder="请输入年级（可选）"
+               placeholder-style="color:#999999;"
+               value="{{form.grade}}" bindinput="onInputGrade"
+               adjust-position="{{true}}"/>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="form-row">
+        <text class="form-label">标识颜色</text>
+        <view class="color-options">
+          <view class="color-option {{form.color === item ? 'selected' : ''}}"
+                wx:for="{{colorOptions}}" wx:key="*this"
+                style="background-color: {{item}};"
+                bindtap="onSelectColor" data-color="{{item}}">
+            <text class="check-mark" wx:if="{{form.color === item}}">✓</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-section">
+      <view class="form-row">
+        <text class="form-label">备注</text>
+        <textarea class="form-textarea" cursor-color="#FF7A5C" placeholder="添加备注（可选）"
+                  placeholder-style="color:#999999;"
+                  value="{{form.notes}}" bindinput="onInputNotes"
+                  maxlength="200" auto-height adjust-position="{{true}}"></textarea>
+      </view>
+    </view>
+
+    <view class="form-section bind-section" wx:if="{{isEdit}}">
+      <view class="bind-head">
+        <view>
+          <view class="bind-title">孩子微信绑定</view>
+          <view class="bind-sub">可选功能，不影响家长继续管理日程</view>
+        </view>
+        <view class="bind-status {{isWechatBound ? 'bound' : ''}}">
+          {{isWechatBound ? '已绑定' : '未绑定'}}
+        </view>
+      </view>
+      <view class="bind-desc">
+        生成邀请后发给孩子，孩子用自己的微信打开并确认，即可登录日程帮查看家庭日程。
+      </view>
+      <view class="bind-invite" wx:if="{{bindInvite}}">
+        <view>
+          <view class="bind-code-label">绑定码</view>
+          <view class="bind-code">{{bindInvite.code}}</view>
+        </view>
+        <view class="bind-expire">7 天内有效</view>
+      </view>
+      <view class="bind-actions">
+        <button class="bind-action primary" bindtap="onCreateBindInvite">
+          {{isCreatingBindInvite ? '生成中...' : (isWechatBound ? '重新生成邀请' : '生成绑定邀请')}}
+        </button>
+        <button class="bind-action share" wx:if="{{bindInvite}}" open-type="share" data-share="childBind">发给孩子</button>
+        <button class="bind-action ghost" wx:if="{{bindInvite}}" bindtap="onCopyBindCode">复制绑定码</button>
+        <button class="bind-action danger" wx:if="{{isWechatBound}}" bindtap="onUnbindWechat">解绑微信</button>
+      </view>
+    </view>
+
+    <view class="submit-section">
+      <button class="btn-save" bindtap="onSave">保存</button>
+      <button class="btn-cancel" wx:if="{{isEdit}}" bindtap="onCancelEdit">取消</button>
+      <button class="btn-delete" wx:if="{{isEdit && isAdmin}}" bindtap="onDelete">删除</button>
+    </view>
+  </block>
 </view>

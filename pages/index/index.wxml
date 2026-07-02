@@ -87,8 +87,8 @@
     </view>
 
     <view class="empty-state" wx:elif="{{!loading}}">
-      <view class="empty-icon">📅</view>
-      <view class="empty-text">今日暂无活动</view>
+      <image class="empty-illustration" src="/images/empty-sunny.png" mode="aspectFit" />
+      <view class="empty-text">{{emptyStateText}}</view>
     </view>
   </block>
 
@@ -104,24 +104,37 @@
     </view>
 
     <view class="week-grid">
-      <view class="week-cell {{item.isToday ? 'today' : ''}}" wx:for="{{weekDays}}" wx:key="date"
+      <view class="week-cell {{item.isToday ? 'today' : ''}} {{item.date === currentDate ? 'selected' : ''}} {{item.expanded ? 'expanded' : ''}}"
+            wx:for="{{weekDays}}" wx:key="date"
             bindtap="onDayTap" data-date="{{item.date}}">
         <view class="wc-head">
           <view class="wc-name">{{item.dayName}}</view>
           <view class="wc-num">{{item.dayNum}}</view>
         </view>
         <view class="wc-events">
-          <view class="wc-event" wx:for="{{item.events}}" wx:key="id"
-                wx:for-item="event" style="background: {{event.color}};">
-            {{event.time}} {{event.title}}
-          </view>
-          <view class="wc-more" wx:if="{{item.moreCount > 0}}">+{{item.moreCount}} 更多</view>
+          <block wx:if="{{!item.expanded}}">
+            <view class="wc-event" wx:for="{{item.events}}" wx:key="id"
+                  wx:for-item="event" style="background: {{event.color}};">
+              {{event.time}} {{event.title}}
+            </view>
+            <view class="wc-more" wx:if="{{item.moreCount > 0}}" catchtap="onToggleExpand" data-date="{{item.date}}">共{{item.totalCount}}条，展开更多</view>
+          </block>
+          <block wx:if="{{item.expanded}}">
+            <view class="wc-event" wx:for="{{item.allEvents}}" wx:key="_id"
+                  wx:for-item="event" style="background: {{event.typeColor}};">
+              {{event.startTime}} {{event.title}}
+            </view>
+            <view class="wc-more" catchtap="onToggleExpand" data-date="{{item.date}}">收起</view>
+          </block>
         </view>
       </view>
     </view>
 
-    <!-- 今日时间线 -->
-    <view class="section-title">今日活动</view>
+    <!-- 测试项3：该日活动 + 详情链接 -->
+    <view class="section-title-row">
+      <view class="section-title">该日活动</view>
+      <view class="view-day-detail" bindtap="onViewDayDetail">查看日详情 ›</view>
+    </view>
     <view class="timeline" wx:if="{{activities.length > 0}}">
       <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"
             bindtap="onActivityTap" data-id="{{item._id}}" data-date="{{item.instanceDate}}"
@@ -136,9 +149,14 @@
           <view class="tc-title">{{item.title}}</view>
           <view class="tc-meta">
             <view class="tc-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
+            <view wx:if="{{item.childNames}}">{{item.childNames}}</view>
           </view>
         </view>
       </view>
+    </view>
+    <view class="empty-state empty-state-small" wx:elif="{{!loading}}">
+      <image class="empty-illustration" src="/images/empty-sunny.png" mode="aspectFit" />
+      <view class="empty-text">该日暂无活动</view>
     </view>
   </block>
 
@@ -163,20 +181,32 @@
         <view class="mc-head">六</view>
         <view class="mc-head">日</view>
 
-        <view class="mc-day {{item.isOtherMonth ? 'other' : ''}} {{item.isToday ? 'today' : ''}}"
+        <view class="mc-day {{item.isOtherMonth ? 'other' : ''}} {{item.isToday ? 'today' : ''}} {{item.date === currentDate ? 'selected' : ''}} {{item.expanded ? 'expanded' : ''}}"
               wx:for="{{monthDays}}" wx:key="date"
               bindtap="onDayTap" data-date="{{item.date}}">
           <view class="mc-num">{{item.dayNum}}</view>
           <view class="mc-events">
-            <view class="mc-event-bar" wx:for="{{item.eventBars}}" wx:key="index"
-                  wx:for-item="bar" style="background: {{bar.color}};"></view>
+            <block wx:if="{{!item.expanded}}">
+              <view class="mc-event-bar" wx:for="{{item.eventBars}}" wx:key="index"
+                    wx:for-item="bar" style="background: {{bar.color}};"></view>
+              <view class="mc-more" wx:if="{{item.eventCount > 3}}" catchtap="onToggleExpand" data-date="{{item.date}}">+{{item.eventCount - 3}} 更多</view>
+            </block>
+            <block wx:if="{{item.expanded}}">
+              <view class="mc-event-bar" wx:for="{{item.events}}" wx:key="_id"
+                    wx:for-item="event" style="background: {{event.typeColor}};"></view>
+              <view class="mc-more" catchtap="onToggleExpand" data-date="{{item.date}}">收起</view>
+            </block>
           </view>
-          <view class="mc-event-count" wx:if="{{item.eventCount > 0}}">{{item.eventCount}} 项</view>
+          <view class="mc-event-count" wx:if="{{item.eventCount > 0 && !item.expanded}}">{{item.eventCount}} 项</view>
         </view>
       </view>
     </view>
 
-    <view class="section-title">所选日期活动</view>
+    <!-- 测试项3：该日活动 + 详情链接 -->
+    <view class="section-title-row">
+      <view class="section-title">该日活动</view>
+      <view class="view-day-detail" bindtap="onViewDayDetail">查看日详情 ›</view>
+    </view>
     <view class="timeline" wx:if="{{activities.length > 0}}">
       <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"
             bindtap="onActivityTap" data-id="{{item._id}}" data-date="{{item.instanceDate}}"
@@ -190,9 +220,14 @@
           <view class="tc-title">{{item.title}}</view>
           <view class="tc-meta">
             <view class="tc-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
+            <view wx:if="{{item.childNames}}">{{item.childNames}}</view>
           </view>
         </view>
       </view>
+    </view>
+    <view class="empty-state empty-state-small" wx:elif="{{!loading}}">
+      <image class="empty-illustration" src="/images/empty-sunny.png" mode="aspectFit" />
+      <view class="empty-text">该日暂无活动</view>
     </view>
   </block>
 </view>

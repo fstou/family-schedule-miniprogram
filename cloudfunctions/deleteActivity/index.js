@@ -57,9 +57,34 @@ exports.main = async (event, context) => {
       return { code: -1, msg: '无权限' };
     }
 
-    // 重复活动在库中只是“一条带重复规则的记录”（实例由前端展开），
+    // 重复活动在库中只是"一条带重复规则的记录"（实例由前端展开），
     // 因此无论 mode 是 single 还是 all，都只需按 doc(id) 删除这一条。
     // 旧实现用 title/createdBy/startDate 做 where 批量删除，会误删同名同开始日的其它活动。
+
+    // ==================== 测试项5：支持单次取消 ====================
+    const mode = event.mode || 'all';
+    const instanceDate = event.instanceDate || '';
+
+    if (mode === 'single' && instanceDate) {
+      // 仅取消当次：在 activity_exceptions 中创建 cancel 记录
+      try {
+        await db.collection('activity_exceptions').add({
+          data: {
+            familyId,
+            activityId: id,
+            exceptionDate: instanceDate,
+            type: 'cancel',
+            createdAt: db.serverDate(),
+            createdBy: userId
+          }
+        });
+        return { code: 0, msg: '已取消当次活动' };
+      } catch (e) {
+        // 如果集合不存在，回退到直接删除
+        console.warn('activity_exceptions 集合可能不存在，回退到直接删除:', e.message);
+      }
+    }
+
     await db.collection('activities')
       .doc(id)
       .remove();

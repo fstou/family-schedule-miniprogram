@@ -3,6 +3,7 @@ const app = getApp();
 const constants = require('../../utils/constants');
 const activityValidator = require('../../utils/activityValidator');
 const avatarUtil = require('../../utils/avatarUtil');
+const formCache = require('../../utils/formCache');
 
 Page({
   data: {
@@ -44,7 +45,10 @@ Page({
     unifiedMemberId: '',         // 统一接送人
     familyMembers: [],
     // 原活动数据（编辑模式）
-    originalActivity: null
+    originalActivity: null,
+    // 测试项5：编辑模式（single/future/all）
+    editMode: 'all',
+    instanceDate: ''
   },
 
   async onLoad(options) {
@@ -54,13 +58,84 @@ Page({
       wx.switchTab({ url: '/pages/index/index' });
       return;
     }
+    // 测试项5：接收编辑模式参数
     if (options.id) {
-      this.setData({ isEdit: true, activityId: options.id });
+      this.setData({
+        isEdit: true,
+        activityId: options.id,
+        editMode: options.mode || 'all',
+        instanceDate: options.date || ''
+      });
       await this.loadActivityForEdit(options.id);
+    } else {
+      // 测试项6：新建活动时检查草稿
+      const draft = formCache.loadDraft();
+      if (draft && draft.data) {
+        wx.showModal({
+          title: '恢复草稿',
+          content: '检测到未完成的活动草稿，是否恢复？',
+          confirmText: '恢复',
+          cancelText: '不恢复',
+          success: (r) => {
+            if (r.confirm) {
+              this.setData(draft.data);
+              if (this.data.calendarMonth) {
+                this.buildCalendarDays(this.data.calendarMonth);
+              }
+            } else {
+              formCache.clearDraft();
+            }
+          }
+        });
+      }
     }
     await this.loadChildren();
     await this.loadFamilyMembers();
     this.initCalendar();
+  },
+
+  // 测试项6：页面隐藏/卸载时保存草稿
+  onHide() {
+    if (!this.data.isEdit) {
+      this._saveDraftToStorage();
+    }
+  },
+
+  onUnload() {
+    if (!this.data.isEdit) {
+      this._saveDraftToStorage();
+    }
+  },
+
+  _saveDraftToStorage() {
+    const d = this.data;
+    formCache.saveDraft({
+      type: d.type,
+      title: d.title,
+      childIds: d.childIds,
+      totalSessions: d.totalSessions,
+      institution: d.institution,
+      address: d.address,
+      locationName: d.locationName,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      teacherName: d.teacherName,
+      teacherPhone: d.teacherPhone,
+      note: d.note,
+      startTime: d.startTime,
+      endTime: d.endTime,
+      selectedDates: d.selectedDates,
+      repeatBaseDates: d.repeatBaseDates,
+      repeatType: d.repeatType,
+      repeatDays: d.repeatDays,
+      sameDropoffPickup: d.sameDropoffPickup,
+      sameEveryTime: d.sameEveryTime,
+      dropoffMemberId: d.dropoffMemberId,
+      pickupMemberId: d.pickupMemberId,
+      unifiedMemberId: d.unifiedMemberId,
+      currentStep: d.currentStep,
+      calendarMonth: d.calendarMonth
+    });
   },
 
   // 加载孩子列表
@@ -871,11 +946,34 @@ Page({
       };
 
       const fnName = data.isEdit ? 'updateActivity' : 'createActivity';
-      const fnData = data.isEdit ? { ...payload, id: data.activityId } : payload;
+      const fnData = data.isEdit
+        ? { ...payload, id: data.activityId, mode: data.editMode, instanceDate: data.instanceDate }
+        : payload;
       const res = await wx.cloud.callFunction({ name: fnName, data: fnData });
 
       wx.hideLoading();
+      // 测试项1：处理冲突响应
+      if (res.result.code === 1 && res.result.conflicts) {
+        const conflictInfo = res.result.conflicts.map(c =>
+          `「${c.title}」${c.startTime}-${c.endTime}`
+        ).join('\n');
+        wx.showModal({
+          title: '检测到时间冲突',
+          content: `以下活动时间冲突：\n${conflictInfo}\n\n是否覆盖这些活动？`,
+          confirmText: '覆盖',
+          cancelText: '取消',
+          success: async (r) => {
+            if (r.confirm) {
+              // 重新提交，带 forceOverride
+              this._submitWithOverride(fnName, fnData);
+            }
+          }
+        });
+        return;
+      }
       if (res.result.code === 0) {
+        // 测试项6：保存成功后清除草稿
+        formCache.clearDraft();
         wx.showToast({ title: '保存成功', icon: 'success' });
         setTimeout(() => wx.navigateBack(), 1500);
       } else {
@@ -889,7 +987,34 @@ Page({
   },
 
   onCancel() {
+    // 测试项6：取消编辑时清除草稿
+    if (!this.data.isEdit) {
+      formCache.clearDraft();
+    }
     wx.navigateBack();
+  },
+
+  // 测试项1：带覆盖标记重新提交
+  async _submitWithOverride(fnName, fnData) {
+    wx.showLoading({ title: '保存中...' });
+    try {
+      const res = await wx.cloud.callFunction({
+        name: fnName,
+        data: { ...fnData, forceOverride: true }
+      });
+      wx.hideLoading();
+      if (res.result.code === 0) {
+        formCache.clearDraft();
+        wx.showToast({ title: '保存成功', icon: 'success' });
+        setTimeout(() => wx.navigateBack(), 1500);
+      } else {
+        wx.showToast({ title: res.result.msg || '保存失败', icon: 'none' });
+      }
+    } catch (err) {
+      wx.hideLoading();
+      console.error('覆盖保存失败:', err);
+      wx.showToast({ title: '保存失败', icon: 'none' });
+    }
   },
 
   getShortName(name = '') {

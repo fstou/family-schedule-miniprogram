@@ -5,9 +5,11 @@ const colorUtil = require('../../utils/colorUtil');
 Page({
   data: {
     isEdit: false,
+    mode: 'edit',               // 测试项10：查看/编辑模式
+    isAdmin: false,             // 测试项10：当前用户是否管理员
     childId: '',
     colorOptions: colorUtil.CHILD_COLORS,
-    usedColors: [],  // 已使用的颜色列表（用于自动分配新颜色）
+    usedColors: [],
     form: {
       name: '',
       school: '',
@@ -15,9 +17,9 @@ Page({
       color: colorUtil.CHILD_COLORS[0],
       notes: ''
     },
-    avatarUrl: '',       // 头像显示URL（本地临时路径或云存储临时链接）
-    avatarFileID: '',    // 云存储 fileID
-    avatarChanged: false,  // 头像是否有变更
+    avatarUrl: '',
+    avatarFileID: '',
+    avatarChanged: false,
     isWechatBound: false,
     bindInvite: null,
     isCreatingBindInvite: false
@@ -25,14 +27,22 @@ Page({
 
   async onLoad(options) {
     await app.waitForInit();
+    // 测试项10：判断当前用户是否管理员
+    const currentUser = app.globalData.userInfo || {};
+    const isAdmin = currentUser.role === 'father' || currentUser.role === 'mother' || currentUser.isAdmin === true;
     if (options.id) {
+      // 测试项10：从 family 页进入时传 mode=view
+      const mode = options.mode || 'view';
       this.setData({
         isEdit: true,
+        mode,
+        isAdmin,
         childId: options.id
       });
       this.loadChild(options.id);
-      wx.setNavigationBarTitle({ title: '编辑小孩信息' });
+      wx.setNavigationBarTitle({ title: mode === 'view' ? '孩子信息' : '编辑小孩信息' });
     } else {
+      this.setData({ isAdmin });
       wx.setNavigationBarTitle({ title: '添加小孩' });
     }
 
@@ -114,6 +124,19 @@ Page({
     } catch (err) {
       console.error('获取头像链接失败:', err);
     }
+  },
+
+  // 测试项10：进入编辑态
+  onEnterEdit() {
+    this.setData({ mode: 'edit' });
+    wx.setNavigationBarTitle({ title: '编辑小孩信息' });
+  },
+
+  // 测试项10：取消编辑，回到查看态
+  onCancelEdit() {
+    this.setData({ mode: 'view' });
+    wx.setNavigationBarTitle({ title: '孩子信息' });
+    this.loadChild(this.data.childId);
   },
 
   // 选择头像照片
@@ -321,9 +344,14 @@ Page({
 
       if (res.result.code === 0) {
         wx.showToast({ title: '保存成功', icon: 'success' });
-        setTimeout(() => {
-          wx.navigateBack();
-        }, 1500);
+        // 测试项10：编辑模式下保存后回到查看态
+        if (this.data.isEdit) {
+          this.setData({ mode: 'view' });
+          wx.setNavigationBarTitle({ title: '孩子信息' });
+          this.loadChild(this.data.childId);
+        } else {
+          setTimeout(() => wx.navigateBack(), 1500);
+        }
       } else if (res.result.msg === '用户未注册') {
         wx.showModal({
           title: '提示',

@@ -64,7 +64,8 @@ Page({
 
   onEditProfile() {
     if (this.data.userInfo) {
-      wx.navigateTo({ url: `/pages/member-edit/member-edit?id=${this.data.userInfo._id}` });
+      // 测试项7：进入查看态
+      wx.navigateTo({ url: `/pages/member-edit/member-edit?id=${this.data.userInfo._id}&mode=view` });
     }
   },
 
