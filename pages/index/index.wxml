@@ -104,7 +104,7 @@
     </view>
 
     <view class="week-grid">
-      <view class="week-cell {{item.isToday ? 'today' : ''}} {{item.date === currentDate ? 'selected' : ''}} {{item.expanded ? 'expanded' : ''}}"
+      <view class="week-cell {{item.isToday ? 'today' : ''}} {{item.date === currentDate ? 'selected' : ''}} {{allExpanded ? 'expanded' : ''}}"
             wx:for="{{weekDays}}" wx:key="date"
             bindtap="onDayTap" data-date="{{item.date}}">
         <view class="wc-head">
@@ -112,28 +112,22 @@
           <view class="wc-num">{{item.dayNum}}</view>
         </view>
         <view class="wc-events">
-          <block wx:if="{{!item.expanded}}">
-            <view class="wc-event" wx:for="{{item.events}}" wx:key="id"
-                  wx:for-item="event" style="background: {{event.color}};">
-              {{event.time}} {{event.title}}
-            </view>
-            <view class="wc-more" wx:if="{{item.moreCount > 0}}" catchtap="onToggleExpand" data-date="{{item.date}}">共{{item.totalCount}}条，展开更多</view>
-          </block>
-          <block wx:if="{{item.expanded}}">
-            <view class="wc-event" wx:for="{{item.allEvents}}" wx:key="_id"
-                  wx:for-item="event" style="background: {{event.typeColor}};">
-              {{event.startTime}} {{event.title}}
-            </view>
-            <view class="wc-more" catchtap="onToggleExpand" data-date="{{item.date}}">收起</view>
-          </block>
+          <view class="wc-event" wx:for="{{item.events}}" wx:key="id"
+                wx:for-item="event" style="background: {{event.color}};"
+                catchtap="onActivityTap" data-id="{{event.id}}" data-date="{{event.date}}">
+            {{event.time}} {{event.title}}
+          </view>
         </view>
       </view>
     </view>
 
-    <!-- 测试项3：该日活动 + 详情链接 -->
+    <!-- 测试项3：该日活动 + 全局展开/收起按钮 -->
     <view class="section-title-row">
       <view class="section-title">该日活动</view>
-      <view class="view-day-detail" bindtap="onViewDayDetail">查看日详情 ›</view>
+      <view class="expand-toggle" bindtap="onToggleAllExpand">
+        <text class="expand-toggle-text">{{allExpanded ? '收起' : '展开更多'}}</text>
+        <text class="expand-toggle-arrow {{allExpanded ? 'up' : 'down'}}">▾</text>
+      </view>
     </view>
     <view class="timeline" wx:if="{{activities.length > 0}}">
       <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"
@@ -181,31 +175,26 @@
         <view class="mc-head">六</view>
         <view class="mc-head">日</view>
 
-        <view class="mc-day {{item.isOtherMonth ? 'other' : ''}} {{item.isToday ? 'today' : ''}} {{item.date === currentDate ? 'selected' : ''}} {{item.expanded ? 'expanded' : ''}}"
+        <view class="mc-day {{item.isOtherMonth ? 'other' : ''}} {{item.isToday ? 'today' : ''}} {{item.date === currentDate ? 'selected' : ''}} {{allExpanded ? 'expanded' : ''}}"
               wx:for="{{monthDays}}" wx:key="date"
               bindtap="onDayTap" data-date="{{item.date}}">
           <view class="mc-num">{{item.dayNum}}</view>
           <view class="mc-events">
-            <block wx:if="{{!item.expanded}}">
-              <view class="mc-event-bar" wx:for="{{item.eventBars}}" wx:key="index"
-                    wx:for-item="bar" style="background: {{bar.color}};"></view>
-              <view class="mc-more" wx:if="{{item.eventCount > 3}}" catchtap="onToggleExpand" data-date="{{item.date}}">+{{item.eventCount - 3}} 更多</view>
-            </block>
-            <block wx:if="{{item.expanded}}">
-              <view class="mc-event-bar" wx:for="{{item.events}}" wx:key="_id"
-                    wx:for-item="event" style="background: {{event.typeColor}};"></view>
-              <view class="mc-more" catchtap="onToggleExpand" data-date="{{item.date}}">收起</view>
-            </block>
+            <view class="mc-event-bar" wx:for="{{item.eventBars}}" wx:key="index"
+                  wx:for-item="bar" style="background: {{bar.color}};"></view>
           </view>
-          <view class="mc-event-count" wx:if="{{item.eventCount > 0 && !item.expanded}}">{{item.eventCount}} 项</view>
+          <view class="mc-event-count" wx:if="{{item.eventCount > 0}}">{{item.eventCount}} 项</view>
         </view>
       </view>
     </view>
 
-    <!-- 测试项3：该日活动 + 详情链接 -->
+    <!-- 测试项3：该日活动 + 全局展开/收起按钮 -->
     <view class="section-title-row">
       <view class="section-title">该日活动</view>
-      <view class="view-day-detail" bindtap="onViewDayDetail">查看日详情 ›</view>
+      <view class="expand-toggle" bindtap="onToggleAllExpand">
+        <text class="expand-toggle-text">{{allExpanded ? '收起' : '展开更多'}}</text>
+        <text class="expand-toggle-arrow {{allExpanded ? 'up' : 'down'}}">▾</text>
+      </view>
     </view>
     <view class="timeline" wx:if="{{activities.length > 0}}">
       <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"

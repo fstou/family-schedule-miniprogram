@@ -54,6 +54,12 @@
   color: var(--text-light);
 }
 
+.qr-tip-fallback {
+  font-size: 20rpx;
+  color: var(--text-light);
+  margin-top: 8rpx;
+}
+
 .invite-code-box {
   background: var(--bg-soft);
   border-radius: var(--r-md);

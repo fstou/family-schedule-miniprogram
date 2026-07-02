@@ -1,0 +1,39 @@
+<!-- pages/system-settings/system-settings.wxml -->
+<view class="page-wrap">
+  <view class="page-header">
+    <view class="page-title">系统设置</view>
+  </view>
+
+  <view class="section-title">日历设置</view>
+  <view class="card">
+    <view class="setting-block">
+      <view class="sb-label">每周第一天</view>
+      <view class="sb-options">
+        <view class="sb-opt {{!settings.weekStartsOnSunday ? 'active' : ''}}"
+              bindtap="onWeekStartChange" data-value="monday">
+          <view class="sb-opt-text">周一</view>
+          <view class="sb-opt-check" wx:if="{{!settings.weekStartsOnSunday}}">✓</view>
+        </view>
+        <view class="sb-opt {{settings.weekStartsOnSunday ? 'active' : ''}}"
+              bindtap="onWeekStartChange" data-value="sunday">
+          <view class="sb-opt-text">周日</view>
+          <view class="sb-opt-check" wx:if="{{settings.weekStartsOnSunday}}">✓</view>
+        </view>
+      </view>
+      <view class="sb-hint">设置后，周/月日历视图会按所选起始日显示</view>
+    </view>
+  </view>
+
+  <view class="section-title">其他</view>
+  <view class="card">
+    <view class="setting-row" bindtap="onResetDefaults">
+      <view class="sr-icon" style="background: var(--bg-soft); color: var(--text-mid);">↺</view>
+      <view class="sr-label">恢复默认设置</view>
+      <view class="sr-arrow">›</view>
+    </view>
+  </view>
+
+  <view class="settings-tip">
+    设置会自动保存到本地，修改后返回首页即可看到日历调整。
+  </view>
+</view>

@@ -69,8 +69,8 @@ Page({
     }
   },
 
-  onNotificationSettings() {
-    wx.showToast({ title: '通知设置开发中', icon: 'none' });
+  onSystemSettings() {
+    wx.navigateTo({ url: '/pages/system-settings/system-settings' });
   },
 
   onDarkModeChange(e) {

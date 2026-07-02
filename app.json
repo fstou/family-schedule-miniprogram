@@ -13,7 +13,8 @@
     "pages/member-edit/member-edit",
     "pages/activity-history/activity-history",
     "pages/archive/archive",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/system-settings/system-settings"
   ],
   "window": {
     "navigationBarBackgroundColor": "#FAF6F0",

@@ -19,7 +19,7 @@ Page({
       color: colorUtil.CHILD_COLORS[0]
     },
     inviteCode: '',       // 邀请码
-    qrCodeUrl: '',        // 二维码图片URL
+    qrCodeUrl: '/images/invite-qrcode.jpg',  // 测试项4：默认使用本地静态二维码
     colorOptions: colorUtil.CHILD_COLORS,
     isCreating: false,    // 是否正在创建家庭
     isSaving: false       // 是否正在保存小孩

@@ -360,6 +360,33 @@
   padding: 8rpx 0;
 }
 
+/* ============ 测试项3：全局展开/收起按钮 ============ */
+.expand-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 20rpx;
+  background: var(--primary-bg);
+  border-radius: var(--r-pill);
+  color: var(--primary-deep);
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.expand-toggle-text {
+  font-size: 24rpx;
+}
+
+.expand-toggle-arrow {
+  font-size: 20rpx;
+  transition: transform 0.2s ease;
+}
+
+.expand-toggle-arrow.up {
+  transform: rotate(180deg);
+}
+
 /* ============ 测试项4：展开/收起样式 ============ */
 .week-cell {
   transition: max-height 0.3s ease;

@@ -14,8 +14,8 @@
 
     <view class="qr-card">
       <image wx:if="{{qrCodeUrl}}" src="{{qrCodeUrl}}" class="qr-img" mode="aspectFit"></image>
-      <view wx:else class="qr-placeholder">二维码加载中...</view>
       <view class="qr-tip" wx:if="{{familyInfo}}">扫描二维码加入 "{{familyInfo.name}}"</view>
+      <view class="qr-tip-fallback">长按或截图识别二维码加入日程帮</view>
 
       <view class="invite-code-box">
         <view>

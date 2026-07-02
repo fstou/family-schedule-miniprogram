@@ -30,13 +30,24 @@ Page({
     familyMembers: [],          // 用于过滤面板的成员列表
     todayStats: null,           // 日视图今日概览
     canManageSchedule: true,
-    emptyStateText: '今天没有安排，享受阳光吧～'
+    emptyStateText: '今天没有安排，享受阳光吧～',
+    // 测试项2：周起始日设置（false=周一开始，true=周日开始）
+    weekStartsOnSunday: false,
+    // 测试项3：全局展开状态
+    allExpanded: false
   },
 
   async onLoad() {
     await app.waitForInit();
     const today = dateUtil.getToday();
-    this.setData({ today, currentDate: today, emptyStateText: this.getEmptyStateText() });
+    // 测试项2：读取周起始日设置
+    const settings = wx.getStorageSync('scheduleSettings') || {};
+    this.setData({
+      today,
+      currentDate: today,
+      emptyStateText: this.getEmptyStateText(),
+      weekStartsOnSunday: !!settings.weekStartsOnSunday
+    });
     if (!app.globalData.familyId) {
       wx.redirectTo({ url: '/pages/welcome/welcome' });
       return;
@@ -51,6 +62,12 @@ Page({
     if (!app.globalData.familyId) {
       wx.redirectTo({ url: '/pages/welcome/welcome' });
       return;
+    }
+    // 测试项2：从存储同步周起始日设置（设置页修改后回到首页能立即生效）
+    const settings = wx.getStorageSync('scheduleSettings') || {};
+    const newWeekStartsOnSunday = !!settings.weekStartsOnSunday;
+    if (newWeekStartsOnSunday !== this.data.weekStartsOnSunday) {
+      this.setData({ weekStartsOnSunday: newWeekStartsOnSunday });
     }
     await this.loadChildren();
     await this.loadFamilyMembers();
@@ -382,16 +399,23 @@ Page({
     this.loadActivities();
   },
 
-  // 测试项4：展开/收起某天的活动列表
+  // 测试项4：展开/收起某天的活动列表（已废弃，保留以兼容旧引用）
   onToggleExpand(e) {
-    const date = e.currentTarget.dataset.date;
+    // 全局展开模式下不再使用单日切换
+    return;
+  },
+
+  // 测试项3：全局展开/收起所有日期的活动
+  onToggleAllExpand() {
+    const newExpanded = !this.data.allExpanded;
+    this.setData({ allExpanded: newExpanded });
+    // 重新渲染当前视图
     const { currentView } = this.data;
-    const listKey = currentView === 'week' ? 'weekDays' : 'monthDays';
-    const list = this.data[listKey];
-    const idx = list.findIndex(item => item.date === date);
-    if (idx < 0) return;
-    const key = `${listKey}[${idx}].expanded`;
-    this.setData({ [key]: !list[idx].expanded });
+    if (currentView === 'week') {
+      this.updateWeekViewEvents(this.data.activities);
+    } else if (currentView === 'month') {
+      this.updateMonthViewEvents(this.data.activities);
+    }
   },
 
   // ============ 过滤面板 ============
@@ -461,21 +485,25 @@ Page({
     const days = [];
     const start = new Date(startDate);
     const today = dateUtil.getToday();
-    const weekNames = ['一', '二', '三', '四', '五', '六', '日'];
+    // 测试项2：根据周起始日设置动态计算列名
+    const weekStartsOnSunday = this.data.weekStartsOnSunday;
+    const weekNames = weekStartsOnSunday
+      ? ['日', '一', '二', '三', '四', '五', '六']
+      : ['一', '二', '三', '四', '五', '六', '日'];
 
     for (let i = 0; i < 7; i++) {
       const d = new Date(start);
       d.setDate(start.getDate() + i);
       const dateStr = dateUtil.formatDate(d);
-      const wd = d.getDay() === 0 ? 6 : d.getDay() - 1;
+      const wd = weekStartsOnSunday ? d.getDay() : (d.getDay() === 0 ? 6 : d.getDay() - 1);
       days.push({
         date: dateStr,
         dayName: dateStr === today ? '今' : weekNames[wd],
         dayNum: d.getDate(),
         isToday: dateStr === today,
         isSelected: dateStr === this.data.currentDate,
-        events: [],
-        expanded: false
+        events: []
+        // 测试项3：不再使用单日 expanded
       });
     }
     this.setData({ weekDays: days });
@@ -488,9 +516,13 @@ Page({
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
     const today = dateUtil.getToday();
+    const weekStartsOnSunday = this.data.weekStartsOnSunday;
 
-    let startDay = firstDay.getDay() || 7;
-    startDay = startDay === 7 ? 0 : startDay;
+    // 测试项1+2：修复月份错位 + 支持周起始日设置
+    // 周一开头：距离周一列 = (getDay() + 6) % 7  （JS getDay: 0=周日, 1=周一, ..., 6=周六）
+    // 周日开头：距离周日列 = getDay() % 7 （JS getDay: 0=周日, 1=周一, ..., 6=周六）
+    const getDay = firstDay.getDay();
+    const startDay = weekStartsOnSunday ? getDay : (getDay + 6) % 7;
 
     const days = [];
     const prevMonthLastDay = new Date(year, month, 0).getDate();
@@ -504,8 +536,8 @@ Page({
         isToday: false,
         isOtherMonth: true,
         isSelected: dateStr === this.data.currentDate,
-        events: [],
-        expanded: false
+        events: []
+        // 测试项3：不再使用单日 expanded
       });
     }
 
@@ -518,8 +550,7 @@ Page({
         isToday: dateStr === today,
         isOtherMonth: false,
         isSelected: dateStr === this.data.currentDate,
-        events: [],
-        expanded: false
+        events: []
       });
     }
 
@@ -534,8 +565,7 @@ Page({
           isToday: false,
           isOtherMonth: true,
           isSelected: dateStr === this.data.currentDate,
-          events: [],
-          expanded: false
+          events: []
         });
       }
     }
@@ -543,12 +573,14 @@ Page({
   },
 
   updateWeekViewEvents(activities) {
+    const allExpanded = !!this.data.allExpanded;
     const weekDays = this.data.weekDays.map(day => {
       const dayEvents = activities
         .filter(a => a.instanceDate === day.date)
         .sort((a, b) => a.startTime.localeCompare(b.startTime));
-      // 测试项4：保留全部活动，收起时前端只显示前2条
-      const visibleEvents = dayEvents.slice(0, 2).map(a => ({
+      // 测试项3：根据全局 allExpanded 决定每格显示数量（收起2条，展开全部）
+      const visibleCount = allExpanded ? dayEvents.length : Math.min(2, dayEvents.length);
+      const visibleEvents = dayEvents.slice(0, visibleCount).map(a => ({
         id: a._id,
         date: a.instanceDate,
         time: a.startTime,
@@ -556,18 +588,20 @@ Page({
         color: a.typeColor
       }));
       const totalCount = dayEvents.length;
-      const moreCount = totalCount - 2;
+      const moreCount = totalCount - visibleCount;
       return { ...day, events: visibleEvents, allEvents: dayEvents, moreCount, totalCount };
     });
     this.setData({ weekDays });
   },
 
   updateMonthViewEvents(activities) {
+    const allExpanded = !!this.data.allExpanded;
     const monthDays = this.data.monthDays.map(day => {
       if (day.isOtherMonth) return day;
       const dayEvents = activities.filter(a => a.instanceDate === day.date);
-      // 测试项4：保留全部活动，收起时前端只显示前3条
-      const eventBars = dayEvents.slice(0, 3).map(a => ({ color: a.typeColor }));
+      // 测试项3：根据全局 allExpanded 决定每格显示条数（收起3条，展开全部）
+      const visibleCount = allExpanded ? dayEvents.length : Math.min(3, dayEvents.length);
+      const eventBars = dayEvents.slice(0, visibleCount).map(a => ({ color: a.typeColor }));
       return {
         ...day,
         events: dayEvents,

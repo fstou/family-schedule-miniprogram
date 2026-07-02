@@ -30,9 +30,9 @@
     <view class="sr-label">个人信息</view>
     <view class="sr-arrow">›</view>
   </view>
-  <view class="setting-row" bindtap="onNotificationSettings">
-    <view class="sr-icon" style="background: var(--mint-soft); color: var(--mint-deep);">🔔</view>
-    <view class="sr-label">通知设置</view>
+  <view class="setting-row" bindtap="onSystemSettings">
+    <view class="sr-icon" style="background: var(--mint-soft); color: var(--mint-deep);">⚙️</view>
+    <view class="sr-label">系统设置</view>
     <view class="sr-arrow">›</view>
   </view>
   <view class="setting-row">
