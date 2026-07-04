@@ -73,3 +73,83 @@
 .ca-image {
   background: var(--bg-soft);
 }
+
+/* 测试项7/8：查看态样式 */
+.header-placeholder {
+  width: 80rpx;
+}
+
+.view-info {
+  background: var(--bg-card);
+  border-radius: var(--r-lg);
+  padding: 32rpx;
+  margin-bottom: 32rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.vi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.vi-row:last-child {
+  border-bottom: none;
+}
+
+.vi-label {
+  font-size: 28rpx;
+  color: var(--text-light);
+  flex-shrink: 0;
+}
+
+.vi-value {
+  font-size: 28rpx;
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+}
+
+.vi-children-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+
+.vi-children-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.vi-child-tag {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 8rpx 20rpx;
+  background: var(--bg-soft);
+  border-radius: var(--r-pill);
+  font-size: 24rpx;
+  color: var(--text-mid);
+}
+
+.vi-child-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+}
+
+/* 测试项7：权限禁用态 */
+.perm-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* 测试项8：移除按钮 */
+.remove-btn {
+  background: #FBD8E2;
+  color: var(--rose);
+  margin-top: 24rpx;
+}

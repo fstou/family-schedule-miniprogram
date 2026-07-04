@@ -2,7 +2,10 @@
 <view class="page-wrap">
   <view class="top-bar">
     <view>
-      <view class="title-sub">{{family.name}}</view>
+      <view class="title-sub">
+        {{family.name}}
+        <view class="edit-family-name-icon" wx:if="{{isAdmin}}" bindtap="onEditFamilyName">✎</view>
+      </view>
       <view class="page-title">家庭成员</view>
     </view>
   </view>
@@ -37,7 +40,7 @@
   </view>
 
   <!-- 待审核入口 -->
-  <view class="approval-entry" wx:if="{{pendingApprovals.length > 0}}" bindtap="onApproval">
+  <view class="approval-entry" wx:if="{{isAdmin && pendingApprovals.length > 0}}" bindtap="onApproval">
     <view class="ae-icon">⏳</view>
     <view class="ae-info">
       <view class="ae-title">{{pendingApprovals.length}} 位申请加入待审核</view>
@@ -49,7 +52,7 @@
   <!-- 家长列表 -->
   <view class="section-head">
     <view class="section-title section-title-inline">家长 · {{stats.memberCount}} 人</view>
-    <view class="section-action-btn" bindtap="onInvite">+ 邀请</view>
+    <view class="section-action-btn" wx:if="{{isAdmin}}" bindtap="onInvite">+ 邀请</view>
   </view>
   <view class="member-list">
     <view class="member-row" wx:for="{{members}}" wx:key="_id" bindtap="onMemberTap" data-id="{{item._id}}">
@@ -69,7 +72,7 @@
   <!-- 孩子列表 -->
   <view class="section-head">
     <view class="section-title section-title-inline">孩子 · {{stats.childCount}} 人</view>
-    <view class="section-action-btn" bindtap="onToggleChildForm">{{showChildForm ? '收起' : '+ 添加'}}</view>
+    <view class="section-action-btn" wx:if="{{isAdmin}}" bindtap="onToggleChildForm">{{showChildForm ? '收起' : '+ 添加'}}</view>
   </view>
   <view class="family-child-grid" wx:if="{{children.length > 0}}">
     <view class="family-child-card" wx:for="{{children}}" wx:key="_id" bindtap="onChildTap" data-id="{{item._id}}">

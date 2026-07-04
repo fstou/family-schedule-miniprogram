@@ -300,3 +300,58 @@
 .btn-delete::after {
   border: none;
 }
+
+/* 测试项10：查看态样式 */
+.view-info {
+  background: var(--bg-card);
+  border-radius: var(--r-lg);
+  padding: 32rpx;
+  margin-bottom: 32rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.vi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.vi-row:last-child {
+  border-bottom: none;
+}
+
+.vi-label {
+  font-size: 28rpx;
+  color: var(--text-light);
+  flex-shrink: 0;
+}
+
+.vi-value {
+  font-size: 28rpx;
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+}
+
+.vi-color-dot {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+}
+
+.btn-cancel {
+  background: var(--bg-soft);
+  color: var(--text-mid);
+  border: none;
+  border-radius: var(--r-pill);
+  padding: 24rpx 0;
+  font-size: 30rpx;
+  font-weight: 700;
+  width: 100%;
+}
+
+.btn-cancel::after {
+  border: none;
+}

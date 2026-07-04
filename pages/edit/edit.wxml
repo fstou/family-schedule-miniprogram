@@ -7,6 +7,12 @@
     <view class="header-placeholder"></view>
   </view>
 
+  <!-- 测试项5：编辑模式提示 -->
+  <view class="edit-mode-banner" wx:if="{{isEdit && editMode !== 'all'}}">
+    <text wx:if="{{editMode === 'single'}}">仅修改 {{instanceDate}} 当次活动</text>
+    <text wx:if="{{editMode === 'future'}}">修改 {{instanceDate}} 起的后续活动</text>
+  </view>
+
   <!-- 步骤指示器 -->
   <view class="step-indicator">
     <view class="step {{currentStep >= 1 ? 'active' : ''}}"></view>

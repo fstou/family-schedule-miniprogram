@@ -2,12 +2,16 @@
 const app = getApp();
 const constants = require('../../utils/constants');
 
+// 测试项4：本地静态二维码（云函数未配置或小程序未发布时使用）
+// 用户提供的日程帮官方小程序码，扫一扫即能加入家庭
+const FALLBACK_QRCODE = '/images/invite-qrcode.jpg';
+
 Page({
   data: {
     mode: 'join',                // join=加入家庭 / invite=邀请家人
     familyInfo: null,
     inviteCode: '',
-    qrCodeUrl: '',
+    qrCodeUrl: FALLBACK_QRCODE,  // 测试项4：默认显示本地二维码
     name: '',
     role: 'father',
     roleOptions: constants.ROLE_OPTIONS,
@@ -57,22 +61,24 @@ Page({
           familyInfo: family,
           inviteCode: family.inviteCode
         });
-        // 尝试获取二维码
+        // 尝试获取云端动态二维码（失败时使用本地静态二维码）
         try {
           const qrRes = await wx.cloud.callFunction({
             name: 'getInviteQRCode',
             data: { inviteCode: family.inviteCode }
           });
-          if (qrRes.result.code === 0) {
+          if (qrRes.result.code === 0 && qrRes.result.data && qrRes.result.data.fileID) {
             const tempUrlRes = await wx.cloud.getTempFileURL({
               fileList: [qrRes.result.data.fileID]
             });
-            if (tempUrlRes.fileList && tempUrlRes.fileList.length > 0) {
+            if (tempUrlRes.fileList && tempUrlRes.fileList[0] && tempUrlRes.fileList[0].tempFileURL) {
               this.setData({ qrCodeUrl: tempUrlRes.fileList[0].tempFileURL });
             }
           }
         } catch (e) {
-          console.warn('二维码生成失败:', e);
+          // 测试项4：云端二维码生成失败时使用本地静态码
+          console.warn('云端二维码生成失败，使用本地静态码:', e);
+          this.setData({ qrCodeUrl: FALLBACK_QRCODE });
         }
       }
     } catch (err) {

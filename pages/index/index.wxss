@@ -333,3 +333,107 @@
   color: var(--primary-deep);
   font-weight: 800;
 }
+
+/* ============ 测试项3：选中日期高亮 + 详情链接 ============ */
+.week-cell.selected,
+.mc-day.selected {
+  background: var(--primary-bg);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2rpx var(--primary) inset;
+}
+
+.section-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 32rpx 0 16rpx;
+}
+
+.section-title-row .section-title {
+  margin: 0;
+}
+
+.view-day-detail {
+  font-size: 24rpx;
+  color: var(--primary);
+  font-weight: 600;
+  padding: 8rpx 0;
+}
+
+/* ============ 测试项3：全局展开/收起按钮 ============ */
+.expand-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 20rpx;
+  background: var(--primary-bg);
+  border-radius: var(--r-pill);
+  color: var(--primary-deep);
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.expand-toggle-text {
+  font-size: 24rpx;
+}
+
+.expand-toggle-arrow {
+  font-size: 20rpx;
+  transition: transform 0.2s ease;
+}
+
+.expand-toggle-arrow.up {
+  transform: rotate(180deg);
+}
+
+/* ============ 测试项4：展开/收起样式 ============ */
+.week-cell {
+  transition: max-height 0.3s ease;
+  overflow: hidden;
+}
+
+.week-cell.expanded {
+  min-height: 200rpx;
+}
+
+.mc-day {
+  transition: max-height 0.3s ease;
+  overflow: hidden;
+}
+
+.mc-day.expanded {
+  min-height: 160rpx;
+}
+
+.wc-more,
+.mc-more {
+  font-size: 20rpx;
+  color: var(--primary);
+  text-align: center;
+  padding: 4rpx 0;
+  margin-top: 4rpx;
+}
+
+/* ============ 测试项11：空状态样式 ============ */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx 40rpx;
+}
+
+.empty-state-small {
+  padding: 48rpx 40rpx;
+}
+
+.empty-illustration {
+  width: 400rpx;
+  height: 300rpx;
+  margin-bottom: 24rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: var(--text-light);
+}

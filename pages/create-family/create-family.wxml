@@ -144,9 +144,9 @@
       </view>
 
       <!-- 二维码展示 -->
-      <view class="qr-section" wx:if="{{qrCodeUrl}}">
+      <view class="qr-section" wx:if="{{qrCodeUrl || true}}">
         <text class="invite-label">扫码加入</text>
-        <image class="qr-code" src="{{qrCodeUrl}}" mode="aspectFit"/>
+        <image class="qr-code" src="{{qrCodeUrl || '/images/invite-qrcode.jpg'}}" mode="aspectFit"/>
         <text class="qr-tip">家庭成员扫描此二维码可直接加入</text>
       </view>
 

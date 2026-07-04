@@ -15,6 +15,18 @@
   font-weight: 700;
 }
 
+/* 测试项5：编辑模式提示 */
+.edit-mode-banner {
+  background: var(--primary-bg);
+  color: var(--primary-deep);
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 16rpx 24rpx;
+  border-radius: var(--r-md);
+  margin-bottom: 16rpx;
+  text-align: center;
+}
+
 .header-placeholder {
   width: 120rpx;
 }

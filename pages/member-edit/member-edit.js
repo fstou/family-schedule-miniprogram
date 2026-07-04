@@ -7,6 +7,9 @@ Page({
   data: {
     memberId: '',
     isEdit: false,
+    mode: 'view',               // 测试项7/8：查看/编辑模式
+    isSelf: false,              // 测试项7/8：是否编辑自己
+    currentIsAdmin: false,      // 测试项8：当前用户是否管理员
     name: '',
     shortName: '',
     role: 'father',
@@ -19,13 +22,24 @@ Page({
     avatarUrl: '',
     avatarFileID: '',
     avatarChanged: false,
-    isChildAccount: false
+    isChildAccount: false,
+    roleLabel: ''
   },
 
   async onLoad(options) {
     await app.waitForInit();
+    // 测试项7/8：接收模式参数，判断当前用户身份
+    const currentUser = app.globalData.userInfo || {};
+    const currentIsAdmin = currentUser.role === 'father' || currentUser.role === 'mother' || currentUser.isAdmin === true;
     if (options.id) {
-      this.setData({ memberId: options.id, isEdit: true });
+      const isSelf = options.id === currentUser._id;
+      this.setData({
+        memberId: options.id,
+        isEdit: true,
+        mode: options.mode || 'view',
+        isSelf,
+        currentIsAdmin
+      });
       await this.loadMember(options.id);
     }
     await this.loadChildren();
@@ -44,10 +58,12 @@ Page({
       if (res.result.code === 0 && res.result.data.length > 0) {
         const m = res.result.data[0];
         const memberWithAvatar = (await avatarUtil.resolveAvatarUrls([m]))[0] || m;
+        const roleLabel = constants.ROLE_LABEL_MAP[m.role] || m.role || '';
         this.setData({
           name: m.name || '',
           shortName: this.getShortName(m.name || ''),
           role: m.role || 'other',
+          roleLabel,
           phone: m.phone || '',
           isAdmin: m.isAdmin === true,
           avatarColor: m.color || '#5B9BD5',
@@ -169,7 +185,9 @@ Page({
       wx.hideLoading();
       if (res.result.code === 0) {
         wx.showToast({ title: '保存成功', icon: 'success' });
-        setTimeout(() => wx.navigateBack(), 1500);
+        // 测试项7：保存后回到查看态
+        this.setData({ mode: 'view' });
+        await this.loadMember(this.data.memberId);
       } else {
         wx.showToast({ title: res.result.msg || '保存失败', icon: 'none' });
       }
@@ -178,6 +196,54 @@ Page({
       console.error('保存失败:', err);
       wx.showToast({ title: '保存失败', icon: 'none' });
     }
+  },
+
+  // 测试项7：进入编辑态
+  onEnterEdit() {
+    this.setData({ mode: 'edit' });
+  },
+
+  // 测试项7：取消编辑，回到查看态
+  onCancelEdit() {
+    this.setData({ mode: 'view' });
+    this.loadMember(this.data.memberId);
+  },
+
+  // 测试项8：管理员移除成员
+  onRemoveMember() {
+    const memberName = this.data.name;
+    wx.showModal({
+      title: '移除成员',
+      content: `确认要将 ${memberName} 从家庭中移除吗？移除后该成员将无法查看家庭日程。`,
+      confirmColor: '#E8587C',
+      confirmText: '确认移除',
+      success: async (r) => {
+        if (r.confirm) {
+          wx.showLoading({ title: '移除中...' });
+          try {
+            const res = await wx.cloud.callFunction({
+              name: 'removeMember',
+              data: {
+                familyId: app.globalData.familyId,
+                familyToken: app.globalData.familyToken,
+                memberId: this.data.memberId
+              }
+            });
+            wx.hideLoading();
+            if (res.result.code === 0) {
+              wx.showToast({ title: '已移除', icon: 'success' });
+              setTimeout(() => wx.navigateBack(), 1500);
+            } else {
+              wx.showToast({ title: res.result.msg, icon: 'none' });
+            }
+          } catch (err) {
+            wx.hideLoading();
+            console.error('移除成员失败:', err);
+            wx.showToast({ title: '移除失败', icon: 'none' });
+          }
+        }
+      }
+    });
   },
 
   onLeaveFamily() {

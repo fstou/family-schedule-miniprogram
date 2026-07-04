@@ -121,6 +121,36 @@ exports.main = async (event, context) => {
       updatedAt: db.serverDate()
     };
 
+    // ==================== 测试项1：冲突检测 ====================
+    const conflicts = await detectConflicts(activity);
+    if (conflicts.length > 0 && !event.forceOverride) {
+      return {
+        code: 1,
+        msg: '检测到时间冲突',
+        conflicts: conflicts.map(c => ({
+          _id: c._id,
+          title: c.title,
+          startDate: c.startDate,
+          startTime: c.startTime,
+          endTime: c.endTime
+        }))
+      };
+    }
+    // 用户确认覆盖后，软删除冲突活动
+    if (conflicts.length > 0 && event.forceOverride) {
+      for (const conflict of conflicts) {
+        await db.collection('activities').doc(conflict._id).update({
+          data: {
+            status: 'cancelled',
+            cancelledReason: 'conflict_override',
+            cancelledAt: db.serverDate(),
+            cancelledBy: createdBy
+          }
+        });
+      }
+    }
+    // =========================================================
+
     const res = await db.collection('activities').add({
       data: activity
     });
@@ -153,4 +183,54 @@ async function sendNotificationToAssignees(activity, familyId) {
   } catch (err) {
     console.error('发送通知失败:', err);
   }
+}
+
+// ==================== 测试项1：冲突检测 ====================
+async function detectConflicts(newActivity) {
+  const { familyId, childIds, startTime, endTime, selectedDates, startDate, endDate, repeatType } = newActivity;
+
+  // 查询同一家庭、涉及相同孩子、状态为 active 的活动
+  const query = {
+    familyId,
+    childIds: _.in(childIds),
+    status: 'active'
+  };
+  const res = await db.collection('activities').where(query).get();
+
+  const conflicts = [];
+  // 新活动的所有日期集合
+  const newDates = new Set(selectedDates && selectedDates.length > 0 ? selectedDates : [startDate]);
+
+  for (const existing of res.data) {
+    // 已有活动的所有日期集合
+    const existingDates = new Set(
+      (existing.selectedDates && existing.selectedDates.length > 0)
+        ? existing.selectedDates
+        : [existing.startDate]
+    );
+
+    // 检查日期交集
+    let hasDateOverlap = false;
+    for (const d of newDates) {
+      if (existingDates.has(d)) {
+        hasDateOverlap = true;
+        break;
+      }
+    }
+    if (!hasDateOverlap) continue;
+
+    // 多天单次活动不检测时间冲突
+    const isMultiDaySingle = (!existing.repeatType || existing.repeatType === 'none')
+      && !!existing.endDate && existing.endDate > existing.startDate;
+    if (isMultiDaySingle) continue;
+    const isNewMultiDaySingle = (!repeatType || repeatType === 'none')
+      && !!endDate && endDate > startDate;
+    if (isNewMultiDaySingle) continue;
+
+    // 时间重叠检测
+    if (startTime < existing.endTime && endTime > existing.startTime) {
+      conflicts.push(existing);
+    }
+  }
+  return conflicts;
 }

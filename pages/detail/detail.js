@@ -349,7 +349,21 @@ Page({
       wx.showToast({ title: '孩子账号暂不支持编辑活动', icon: 'none' });
       return;
     }
-    wx.navigateTo({ url: `/pages/edit/edit?id=${this.data.activityId}` });
+    const { activity, currentDate } = this.data;
+    // 测试项5：非重复活动直接编辑
+    if (!activity.repeatType || activity.repeatType === 'none') {
+      wx.navigateTo({ url: `/pages/edit/edit?id=${this.data.activityId}&date=${currentDate}&mode=all` });
+      return;
+    }
+    // 重复活动：选择修改范围
+    wx.showActionSheet({
+      itemList: ['仅修改当次活动', '修改后续活动', '修改所有活动'],
+      success: (res) => {
+        const modes = ['single', 'future', 'all'];
+        const mode = modes[res.tapIndex];
+        wx.navigateTo({ url: `/pages/edit/edit?id=${this.data.activityId}&date=${currentDate}&mode=${mode}` });
+      }
+    });
   },
 
   onBack() {

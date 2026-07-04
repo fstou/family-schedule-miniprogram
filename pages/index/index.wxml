@@ -87,8 +87,8 @@
     </view>
 
     <view class="empty-state" wx:elif="{{!loading}}">
-      <view class="empty-icon">📅</view>
-      <view class="empty-text">今日暂无活动</view>
+      <image class="empty-illustration" src="/images/empty-sunny.png" mode="aspectFit" />
+      <view class="empty-text">{{emptyStateText}}</view>
     </view>
   </block>
 
@@ -104,7 +104,8 @@
     </view>
 
     <view class="week-grid">
-      <view class="week-cell {{item.isToday ? 'today' : ''}}" wx:for="{{weekDays}}" wx:key="date"
+      <view class="week-cell {{item.isToday ? 'today' : ''}} {{item.date === currentDate ? 'selected' : ''}} {{allExpanded ? 'expanded' : ''}}"
+            wx:for="{{weekDays}}" wx:key="date"
             bindtap="onDayTap" data-date="{{item.date}}">
         <view class="wc-head">
           <view class="wc-name">{{item.dayName}}</view>
@@ -112,16 +113,22 @@
         </view>
         <view class="wc-events">
           <view class="wc-event" wx:for="{{item.events}}" wx:key="id"
-                wx:for-item="event" style="background: {{event.color}};">
+                wx:for-item="event" style="background: {{event.color}};"
+                catchtap="onActivityTap" data-id="{{event.id}}" data-date="{{event.date}}">
             {{event.time}} {{event.title}}
           </view>
-          <view class="wc-more" wx:if="{{item.moreCount > 0}}">+{{item.moreCount}} 更多</view>
         </view>
       </view>
     </view>
 
-    <!-- 今日时间线 -->
-    <view class="section-title">今日活动</view>
+    <!-- 测试项3：该日活动 + 全局展开/收起按钮 -->
+    <view class="section-title-row">
+      <view class="section-title">该日活动</view>
+      <view class="expand-toggle" bindtap="onToggleAllExpand">
+        <text class="expand-toggle-text">{{allExpanded ? '收起' : '展开更多'}}</text>
+        <text class="expand-toggle-arrow {{allExpanded ? 'up' : 'down'}}">▾</text>
+      </view>
+    </view>
     <view class="timeline" wx:if="{{activities.length > 0}}">
       <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"
             bindtap="onActivityTap" data-id="{{item._id}}" data-date="{{item.instanceDate}}"
@@ -136,9 +143,14 @@
           <view class="tc-title">{{item.title}}</view>
           <view class="tc-meta">
             <view class="tc-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
+            <view wx:if="{{item.childNames}}">{{item.childNames}}</view>
           </view>
         </view>
       </view>
+    </view>
+    <view class="empty-state empty-state-small" wx:elif="{{!loading}}">
+      <image class="empty-illustration" src="/images/empty-sunny.png" mode="aspectFit" />
+      <view class="empty-text">该日暂无活动</view>
     </view>
   </block>
 
@@ -163,7 +175,7 @@
         <view class="mc-head">六</view>
         <view class="mc-head">日</view>
 
-        <view class="mc-day {{item.isOtherMonth ? 'other' : ''}} {{item.isToday ? 'today' : ''}}"
+        <view class="mc-day {{item.isOtherMonth ? 'other' : ''}} {{item.isToday ? 'today' : ''}} {{item.date === currentDate ? 'selected' : ''}} {{allExpanded ? 'expanded' : ''}}"
               wx:for="{{monthDays}}" wx:key="date"
               bindtap="onDayTap" data-date="{{item.date}}">
           <view class="mc-num">{{item.dayNum}}</view>
@@ -176,7 +188,14 @@
       </view>
     </view>
 
-    <view class="section-title">所选日期活动</view>
+    <!-- 测试项3：该日活动 + 全局展开/收起按钮 -->
+    <view class="section-title-row">
+      <view class="section-title">该日活动</view>
+      <view class="expand-toggle" bindtap="onToggleAllExpand">
+        <text class="expand-toggle-text">{{allExpanded ? '收起' : '展开更多'}}</text>
+        <text class="expand-toggle-arrow {{allExpanded ? 'up' : 'down'}}">▾</text>
+      </view>
+    </view>
     <view class="timeline" wx:if="{{activities.length > 0}}">
       <view class="timeline-item" wx:for="{{activities}}" wx:key="_id"
             bindtap="onActivityTap" data-id="{{item._id}}" data-date="{{item.instanceDate}}"
@@ -190,9 +209,14 @@
           <view class="tc-title">{{item.title}}</view>
           <view class="tc-meta">
             <view class="tc-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
+            <view wx:if="{{item.childNames}}">{{item.childNames}}</view>
           </view>
         </view>
       </view>
+    </view>
+    <view class="empty-state empty-state-small" wx:elif="{{!loading}}">
+      <image class="empty-illustration" src="/images/empty-sunny.png" mode="aspectFit" />
+      <view class="empty-text">该日暂无活动</view>
     </view>
   </block>
 </view>

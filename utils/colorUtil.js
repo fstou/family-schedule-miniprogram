@@ -62,10 +62,39 @@ function isDarkColor(color) {
   return brightness < 128;
 }
 
+/**
+ * 测试项2：根据活动关联的孩子获取显示颜色
+ * @param {Object} activity - 活动对象
+ * @param {Array} children - 孩子列表
+ * @returns {string} 颜色值
+ */
+function getActivityDisplayColor(activity, children) {
+  const childIds = activity.childIds || (activity.childId ? [activity.childId] : []);
+  if (childIds.length === 0) return '#9E9E9E';
+  const primaryChild = (children || []).find(c => c._id === childIds[0]);
+  return primaryChild?.color || '#9E9E9E';
+}
+
+/**
+ * 测试项2：获取活动的所有孩子颜色（用于多孩子指示）
+ * @param {Object} activity - 活动对象
+ * @param {Array} children - 孩子列表
+ * @returns {Array} 颜色值数组
+ */
+function getActivityChildColors(activity, children) {
+  const childIds = activity.childIds || (activity.childId ? [activity.childId] : []);
+  return childIds.map(id => {
+    const child = (children || []).find(c => c._id === id);
+    return child?.color || '#9E9E9E';
+  });
+}
+
 module.exports = {
   CHILD_COLORS,
   generateChildColor,
   getTypeColor,
   getLightColor,
-  isDarkColor
+  isDarkColor,
+  getActivityDisplayColor,
+  getActivityChildColors
 };
