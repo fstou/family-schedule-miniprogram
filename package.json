@@ -1,11 +1,1 @@
-{
-  "name": "family-schedule-miniprogram",
-  "version": "1.0.0",
-  "private": true,
-  "description": "日程帮 - 家庭日程协同管理小程序（含 utils 单元测试）",
-  "scripts": {
-    "test": "TZ=Asia/Shanghai node --test tests/*.test.js",
-    "families:list": "node scripts/manage-test-data.js families",
-    "cleanup:test": "node scripts/manage-test-data.js cleanup"
-  }
-}
+{"name": "family-schedule-miniprogram", "version": "1.4.0", "private": true, "description": "日程帮 - 家庭日程协同管理小程序（含 utils 单元测试）v1.4.0 新增长图分享功能", "scripts": {"test": "TZ=Asia/Shanghai node --test tests/*.test.js", "families:list": "node scripts/manage-test-data.js families", "cleanup:test": "node scripts/manage-test-data.js cleanup"}, "dependencies": {}}

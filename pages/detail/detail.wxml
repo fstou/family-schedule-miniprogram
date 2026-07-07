@@ -11,9 +11,26 @@
 
   <!-- Hero 卡 -->
   <view class="detail-hero">
-    <view class="dh-type">{{typeIcon}} {{typeName}}</view>
-    <view class="dh-title">{{activity.title}}</view>
-    <view class="dh-time">📅 {{repeatText || '单次活动'}} · {{activity.startTime}} - {{activity.endTime}}</view>
+    <view class="dh-main">
+      <view class="dh-type">{{typeIcon}} {{typeName}}</view>
+      <view class="dh-title">{{activity.title}}</view>
+      <view class="dh-time">📅 {{repeatText || '单次活动'}} · {{activity.startTime}} - {{activity.endTime}}</view>
+    </view>
+
+    <!-- 状态确认按钮组（v1.4.0 新增） -->
+    <view class="dh-status-actions" wx:if="{{canManageActivity}}">
+      <status-button
+        activityId="{{activity._id}}"
+        date="{{instanceDate}}"
+        currentStatus="{{activity.status || 'active'}}"
+        :isRepeatActivity="{{isRepeatActivity}}"
+        familyId="{{familyId}}"
+        familyToken="{{familyToken}}"
+        bindcomplete="onStatusComplete"
+        bindcancel="onStatusCancel"
+        binddelete="onStatusDelete"
+      />
+    </view>
   </view>
 
   <!-- 进度统计卡 -->

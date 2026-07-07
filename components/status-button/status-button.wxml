@@ -1,0 +1,58 @@
+<!-- components/status-button/status-button.wxml -->
+<!-- 活动状态确认按钮 - v1.4.0 -->
+<view class="status-btn-group">
+  <!-- 完成按钮 -->
+  <view
+    class="status-btn btn-complete {{currentStatus === 'completed' ? 'completed' : ''}} {{size === 'small' ? 'btn-sm' : ''}}"
+    bindtap="onComplete"
+    hover-class="btn-hover"
+  >
+    <text class="btn-icon">{{currentStatus === 'completed' ? '✓' : '○'}}</text>
+    <text class="btn-text" wx:if="{{size !== 'small'}}">完成</text>
+
+    <!-- 完成时的奖励效果层 -->
+    <view class="reward-overlay" wx:if="{{showReward}}">
+      <text class="reward-text">✨ 太棒了！</text>
+    </view>
+  </view>
+
+  <!-- 取消按钮（小尺寸时不显示文字） -->
+  <view
+    class="status-btn btn-cancel {{currentStatus === 'cancelled' ? 'cancelled' : 'postponed' || currentStatus === 'postponed' ? 'postponed' : ''}} {{size === 'small' ? 'btn-sm' : ''}}"
+    bindtap="onCancel"
+    hover-class="btn-hover"
+    wx:if="{{showCancelBtn !== false}}"
+  >
+    <text class="btn-icon">{{currentStatus === 'cancelled' ? '✕' : (currentStatus === 'postponed' ? '↻' : '○')}}</text>
+    <text class="btn-text" wx:if="{{size !== 'small'}}">取消</text>
+  </view>
+
+  <!-- 确认浮层（防误触） -->
+  <view class="confirm-layer" wx:if="{{showConfirm}}">
+    <view class="confirm-mask" bindtap="onCloseConfirm"></view>
+    <view class="confirm-content {{confirmType === 'danger' ? 'danger-confirm' : ''}}">
+      <view class="confirm-header">
+        <text class="confirm-title">{{confirmTitle}}</text>
+        <text class="confirm-subtitle" wx:if="{{confirmSubtitle}}">{{confirmSubtitle}}</text>
+      </view>
+
+      <!-- 操作选项列表（3选1 或 2选1） -->
+      <view class="confirm-options">
+        <block wx:for="{{confirmOptions}}" wx:key="value">
+          <view
+            class="confirm-option {{item.danger ? 'danger-opt' : ''}}"
+            data-value="{{item.value}}"
+            catchtap="onConfirmOption"
+          >
+            <text class="opt-label">{{item.label}}</text>
+          </view>
+        </block>
+      </view>
+
+      <!-- 底部取消按钮 -->
+      <view class="confirm-footer" catchtap="onCloseConfirm">
+        <text>再想想</text>
+      </view>
+    </view>
+  </view>
+</view>

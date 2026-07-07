@@ -89,6 +89,49 @@ const ATTENDANCE_STATUS = {
   'makeup': { label: '已补课', cls: 'status-makeup' }
 };
 
+// 活动状态常量（v1.4.0 新增）
+const ACTIVITY_STATUS = {
+  'active': {
+    label: '进行中',
+    icon: '▶️',
+    color: '#5EC4A8',
+    bg: '#D4F0E5'
+  },
+  'completed': {
+    label: '✅已完成',
+    icon: '✓',
+    color: '#5B9BD5',
+    bg: '#D8EAF7'
+  },
+  'cancelled': {
+    label: '❌已取消',
+    icon: '✕',
+    color: '#E8587C',
+    bg: '#FBD8E2'
+  },
+  'postponed': {
+    label: '⏳改期中',
+    icon: '↻',
+    color: '#FFB940',
+    bg: '#FFF3D6'
+  }
+};
+
+// 状态操作选项（v1.4.0 新增，3选1去除"取消后续所有"）
+const STATUS_ACTIONS = {
+  singleCancel: [
+    { value: 'reschedule', label: '📅 改期到其他日期', icon: 'calendar' },
+    { value: 'delete', label: '🗑️ 删除此活动', icon: 'delete', danger: true }
+  ],
+  repeatCancel: [
+    // 3选1：仅本次改期 / 仅取消本次 / 增加补课
+    // 注："取消后续所有"等同于删除活动，通过活动管理入口操作
+    { value: 'reschedule', label: '🔄 仅本次改期', icon: 'reschedule' },
+    { value: 'single', label: '✕ 仅本次取消', icon: 'single' },
+    { value: 'add', label: '➕ 增加补课', icon: 'add' }
+  ]
+};
+
 const CHILD_COLOR_PALETTE = [
   '#FFB940', '#5EC4A8', '#E8587C', '#5B9BD5', '#9B7BCF', '#FF7A5C'
 ];
@@ -104,5 +147,7 @@ module.exports = {
   TYPE_OPTIONS,
   REPEAT_OPTIONS,
   ATTENDANCE_STATUS,
+  ACTIVITY_STATUS,
+  STATUS_ACTIONS,
   CHILD_COLOR_PALETTE
 };

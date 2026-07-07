@@ -340,6 +340,8 @@
   background: var(--primary-bg);
   border-color: var(--primary);
   box-shadow: 0 0 0 2rpx var(--primary) inset;
+  /* 使用 box-sizing: border-box 确保border不影响height */
+  box-sizing: border-box;
 }
 
 .section-title-row {
@@ -394,7 +396,7 @@
 }
 
 .week-cell.expanded {
-  min-height: 200rpx;
+  min-height: 280rpx;
 }
 
 .mc-day {
@@ -402,8 +404,9 @@
   overflow: hidden;
 }
 
+/* 月视图使用 grid-auto-rows: 1fr 让同行单元格高度统一，不再使用min-height */
 .mc-day.expanded {
-  min-height: 160rpx;
+  /* 保留类名以兼容WXML，但不再设置min-height */
 }
 
 .wc-more,
@@ -437,3 +440,301 @@
   font-size: 28rpx;
   color: var(--text-light);
 }
+
+/* ============ v1.4.1 重构：时间网格视图 — 分隔线方案 ============ */
+.time-grid-container {
+  margin-top: 24rpx;
+}
+
+.time-grid {
+  display: flex;
+  position: relative;
+  background: var(--bg-card);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.tg-time-col {
+  width: 88rpx;
+  flex-shrink: 0;
+  position: relative;
+  border-right: 1rpx solid var(--border);
+  background: var(--bg-soft);
+}
+
+.tg-time-label {
+  position: absolute;
+  right: 10rpx;
+  font-size: 18rpx;
+  color: var(--text-light);
+  transform: translateY(-50%);
+  line-height: 1;
+}
+
+.tg-time-label.period-divider {
+  font-weight: 700;
+  color: var(--primary-deep);
+}
+
+/* 默认区间边界标记（6:00 / 22:00 虚线） */
+.tg-boundary-marker {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  text-align: right; padding-right: 10rpx;
+  font-size: 16rpx; color: var(--text-disabled);
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
+.tg-events-col {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+/* === 时段分隔线（替代原背景色方案）=== */
+.tg-period-divider {
+  position: absolute;
+  left: 0; right: 0;
+  height: 36rpx;
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.tg-divider-bg {
+  flex: 1;
+  height: 1rpx;
+  background: var(--border);
+  margin-left: 12rpx;
+}
+
+.tg-divider-label {
+  font-size: 18rpx;
+  color: var(--text-disabled);
+  font-weight: 600;
+  padding: 0 12rpx;
+  background: var(--bg-card);
+  line-height: 36rpx;
+  flex-shrink: 0;
+}
+
+/* === 活动卡片 === */
+.tg-event {
+  position: absolute;
+  left: 6rpx; right: 6rpx;
+  padding: 10rpx 12rpx;
+  border-radius: 8rpx;
+  border-left: 5rpx solid;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: all 0.15s;
+  z-index: 3;
+}
+.tg-event:active { transform: scale(0.98); opacity: 0.9; }
+.tg-event.out-of-range {
+  border-left-style: dashed; opacity: 0.85;
+}
+
+.tge-time { font-size: 20rpx; font-weight: 600; color: var(--text-mid); white-space: nowrap; }
+.tge-title {
+  font-size: 23rpx; font-weight: 700; color: var(--text);
+  margin-top: 2rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tge-meta { font-size: 16rpx; color: var(--text-light); margin-top: 2rpx; }
+
+/* ============ v1.4.1 重构：多孩子分栏样式 — 轻量化 ============ */
+.child-time-grid {
+  display: flex; position: relative;
+  background: var(--bg-card); border-radius: var(--r-lg); overflow: hidden;
+  margin-top: 24rpx;
+}
+
+.tg-columns { flex: 1; display: flex; gap: 4rpx; overflow: hidden; }
+
+.tg-child-col {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  border-left: 1rpx solid var(--border);
+}
+.tg-child-col:first-child { border-left: none; }
+
+/* 轻量孩子标识条 */
+.cc-bar {
+  display: flex; align-items: center;
+  height: 36rpx; padding: 0 12rpx;
+  flex-shrink: 0;
+}
+.cc-bar-name {
+  font-size: 20rpx; font-weight: 700; color: #fff;
+  text-shadow: 0 1rpx 2rpx rgba(0,0,0,0.15);
+}
+
+.child-events-col {
+  flex: 1; position: relative; overflow: hidden;
+}
+
+.tg-child-event {
+  position: absolute;
+  left: 4rpx; right: 4rpx; padding: 8rpx 10rpx;
+  border-radius: 6rpx; border-left: 4rpx solid;
+  box-shadow: var(--shadow-sm); overflow: hidden; transition: all 0.15s;
+  z-index: 3;
+}
+.tg-child-event .tge-title { font-size: 20rpx; }
+.tg-child-event .tge-time { font-size: 16rpx; }
+
+.cc-empty {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+}
+.empty-text-small { font-size: 20rpx; color: var(--text-disabled); }
+
+/* 标签页模式（≥4个孩子） */
+.tabs-mode-container { margin-top: 24rpx; }
+.tab-header {
+  display: flex; gap: 16rpx; padding: 16rpx 20rpx;
+  background: var(--bg-soft); white-space: nowrap;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-bottom: 2rpx solid var(--border); flex-shrink: 0;
+}
+.tab-item {
+  display: inline-flex; align-items: center; gap: 8rpx;
+  padding: 10rpx 24rpx; border-radius: 24rpx;
+  background: transparent; transition: all 0.2s;
+}
+.tab-item.active { background: var(--primary-bg); color: var(--primary-deep); font-weight: 600; }
+.tab-avatar {
+  width: 34rpx; height: 34rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 17rpx; font-weight: 700;
+}
+.tab-name { font-size: 22rpx; }
+
+/* ============ v1.4.1 保留：周视图增强样式（时段标签 + 孩子指示器） ===== */
+.wc-event { position: relative; padding-left: 18rpx; }
+.wce-child-indicator {
+  position: absolute; left: 4rpx; top: 4rpx; bottom: 4rpx;
+  width: 6rpx; border-radius: 3rpx;
+}
+.wce-period {
+  display: inline-block; font-size: 16rpx; font-weight: 700;
+  padding: 2rpx 8rpx; border-radius: 6rpx;
+  margin-right: 6rpx; vertical-align: middle;
+  opacity: 0.85; background: rgba(255,255,255,0.25);
+}
+.wc-event-morning .wce-period { background: rgba(94,196,168,0.3); color: #fff; }
+.wc-event-afternoon .wce-period { background: rgba(255,185,64,0.35); color: #fff; }
+.wc-event-evening .wce-period { background: rgba(91,155,213,0.3); color: #fff; }
+.wce-time { font-weight: 600; }
+.wce-duration { font-size: 16rpx; opacity: 0.85; margin-left: 4rpx; }
+.wce-child-name {
+  font-size: 16rpx; margin-left: auto; font-weight: 700; opacity: 0.8;
+}
+
+/* ============ v2: 周视图日期格子 — 紧凑型活动条（2孩子左右分列） ============ */
+.wc-split {
+  display: flex; gap: 4rpx; flex: 1; min-height: 0;
+}
+.wc-split-col {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx;
+}
+.wc-event-row {
+  display: flex; align-items: center; gap: 4rpx;
+  padding: 3rpx 0 3rpx 4rpx;
+  border-left: 3rpx solid; background: var(--bg-soft);
+  border-radius: 0 4rpx 4rpx 0;
+  overflow: hidden;
+  min-height: 28rpx;
+}
+.wcer-time {
+  font-size: 18rpx; font-weight: 600; color: var(--text-mid);
+  flex-shrink: 0; min-width: 78rpx;
+}
+.wcer-bar {
+  width: 14rpx; height: 14rpx; border-radius: 3rpx; flex-shrink: 0;
+}
+.wcer-type {
+  font-size: 18rpx; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 1; min-width: 0;
+}
+
+/* ============ v2: 月视图日期格子 — 2孩子左右分列 ============ */
+.mc-events-split {
+  display: flex; gap: 3rpx;
+}
+.mc-split-col {
+  flex: 1; display: flex; flex-direction: column; gap: 2rpx;
+  min-width: 0;
+}
+
+/* ============ v2: 该日活动 — 截图风格时间块 ============ */
+.day-detail-split {
+  display: flex; gap: 16rpx; margin-top: 16rpx;
+}
+.dds-col {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12rpx;
+}
+.day-detail-list {
+  display: flex; flex-direction: column; gap: 12rpx; margin-top: 16rpx;
+}
+.day-detail-item {
+  display: flex; align-items: stretch; gap: 12rpx;
+  cursor: pointer;
+  background: var(--bg-card);
+  border-radius: 12rpx;
+  padding: 4rpx 0;
+}
+.ddi-time-block {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  width: 130rpx; flex-shrink: 0; padding-left: 12rpx; position: relative;
+}
+.ddi-time {
+  font-size: 26rpx; font-weight: 700; color: var(--text);
+  line-height: 1.2;
+}
+.ddi-dot {
+  width: 12rpx; height: 12rpx; border-radius: 50%;
+  position: absolute; left: 16rpx; bottom: 0;
+  box-shadow: 0 0 0 4rpx var(--bg-card);
+}
+.ddi-duration {
+  font-size: 18rpx; color: var(--text-light); margin-top: 4rpx;
+}
+.ddi-card {
+  flex: 1; min-width: 0;
+  padding: 12rpx 16rpx; border-radius: 10rpx;
+  border-left: 5rpx solid;
+  background: var(--bg-soft);
+  display: flex; flex-direction: column; gap: 6rpx;
+}
+.ddi-card-title {
+  font-size: 28rpx; font-weight: 700; color: var(--text);
+  line-height: 1.3;
+}
+.ddi-card-meta {
+  display: flex; flex-wrap: wrap; gap: 6rpx; align-items: center;
+}
+.ddi-tag {
+  display: inline-flex; align-items: center; gap: 4rpx;
+  padding: 2rpx 10rpx; border-radius: 12rpx;
+  font-size: 20rpx; font-weight: 600;
+}
+.ddi-tag-icon {
+  font-size: 20rpx;
+}
+.ddi-tag-name {
+  font-size: 20rpx;
+}
+.ddi-card-extra {
+  font-size: 20rpx; color: var(--text-mid);
+}
+
+/* ============ v1.4.1 保留：月视图增强样式（时段色带） ===== */
+.mc-event-bar {
+  height: 6rpx; border-radius: 4rpx;
+  border-left-width: 3rpx; border-left-style: solid; border-left-color: transparent;
+}
+.mc-bar-morning { border-left-color: #5EC4A8; }
+.mc-bar-afternoon { border-left-color: #FFB940; }
+.mc-bar-evening { border-left-color: #5B9BD5; }

@@ -1,0 +1,225 @@
+/* components/status-button/status-button.wxss */
+/* 活动状态确认按钮样式 - v1.4.0 */
+
+.status-btn-group {
+  display: inline-flex;
+  gap: 12rpx;
+  position: relative;
+}
+
+/* ===== 按钮基础样式 ===== */
+.status-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  padding: 10rpx 20rpx;
+  border-radius: var(--r-pill);
+  font-size: 22rpx;
+  font-weight: 600;
+  border: 2rpx solid transparent;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.status-btn.btn-sm {
+  padding: 6rpx 14rpx;
+  font-size: 18rpx;
+}
+
+/* 完成按钮 */
+.btn-complete {
+  background: #F0F9FF;
+  color: #5B9BD5;
+  border-color: #D8EAF7;
+}
+
+.btn-complete.completed {
+  background: linear-gradient(135deg, #D4F0E5 0%, #5EC4A8 100%);
+  color: #fff;
+  border-color: transparent;
+  animation: completePulse 0.6s ease-out;
+}
+
+/* 取消按钮 */
+.btn-cancel {
+  background: #FFFAFA;
+  color: #E8587C;
+  border-color: #FBD8E2;
+}
+
+.btn-cancel.cancelled {
+  background: linear-gradient(135deg, #FBD8E2 0%, #E8587C 100%);
+  color: #fff;
+  border-color: transparent;
+}
+
+.btn-cancel.postponed {
+  background: linear-gradient(135deg, #FFF3D6 0%, #FFB940 100%);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* 按钮图标 */
+.btn-icon {
+  font-size: 24rpx;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.status-btn.btn-sm .btn-icon {
+  font-size: 20rpx;
+}
+
+/* 按钮文字 */
+.btn-text {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* hover 效果 */
+.btn-hover {
+  transform: scale(0.95);
+  opacity: 0.85;
+}
+
+/* ===== 奖励效果（完成时） ===== */
+.reward-overlay {
+  position: absolute;
+  top: -56rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+  padding: 10rpx 20rpx;
+  border-radius: 20rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  animation: rewardFloat 2s ease-out forwards;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.reward-text {
+  text-shadow: 0 2rpx 4rpx rgba(255, 165, 0, 0.3);
+}
+
+/* ===== 确认浮层（防误触） ===== */
+.confirm-layer {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.confirm-mask {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.confirm-content {
+  position: relative;
+  width: 600rpx;
+  max-height: 80vh;
+  background: #FFFFFF;
+  border-radius: var(--r-xl);
+  box-shadow: 0 8rpx 32rpx rgba(44, 42, 40, 0.15);
+  overflow: hidden;
+  z-index: 1;
+  animation: slideUp 0.3s ease-out;
+}
+
+.confirm-content.danger-confirm .confirm-header {
+  background: #FFF5F5;
+}
+
+.confirm-header {
+  padding: 32rpx 32rpx 24rpx;
+  text-align: center;
+  border-bottom: 2rpx solid var(--border);
+}
+
+.confirm-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.confirm-subtitle {
+  display: block;
+  font-size: 24rpx;
+  color: var(--text-light);
+  margin-top: 8rpx;
+}
+
+.confirm-options {
+  padding: 16rpx;
+}
+
+.confirm-option {
+  padding: 28rpx 24rpx;
+  margin-bottom: 12rpx;
+  background: var(--bg-soft);
+  border-radius: var(--r-md);
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.confirm-option:active {
+  background: var(--bg-deep);
+  transform: scale(0.98);
+}
+
+.confirm-option.danger-opt {
+  background: #FFF5F5;
+  color: var(--rose);
+  border: 2rpx solid #FBD8E2;
+}
+
+.confirm-option.danger-opt:active {
+  background: #FBD8E2;
+}
+
+.opt-label {
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.confirm-footer {
+  padding: 20rpx;
+  text-align: center;
+  border-top: 2rpx solid var(--border);
+  color: var(--text-light);
+  font-size: 24rpx;
+}
+
+/* ===== 动画关键帧 ===== */
+@keyframes completePulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); box-shadow: 0 0 20rpx rgba(94, 196, 168, 0.5); }
+  100% { transform: scale(1); }
+}
+
+@keyframes rewardFloat {
+  0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  60% { opacity: 1; transform: translateX(-50%) translateY(-16rpx) scale(1.05); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-36rpx) scale(0.95); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(40rpx); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

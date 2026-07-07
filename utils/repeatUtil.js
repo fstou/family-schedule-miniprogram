@@ -72,7 +72,8 @@ function expandRepeatingActivity(activity, startDate, endDate) {
     if (activity.startDate >= startDate && activity.startDate <= endDate) {
       instances.push({
         ...activity,
-        instanceDate: activity.startDate
+        instanceDate: activity.startDate,
+        _instanceKey: activity._id  // 非重复活动用 _id 即可
       });
     }
     return instances;
@@ -85,7 +86,8 @@ function expandRepeatingActivity(activity, startDate, endDate) {
       .forEach(date => {
         instances.push({
           ...activity,
-          instanceDate: date
+          instanceDate: date,
+          _instanceKey: `${activity._id}_${date}`  // 日期唯一，作为组合键
         });
       });
     return instances;
@@ -95,7 +97,7 @@ function expandRepeatingActivity(activity, startDate, endDate) {
   let current = new Date(activity.startDate);
   const end = new Date(activity.endDate || '2099-12-31');
   const queryEnd = new Date(endDate);
-  // 每月重复锚定首次活动的“几号”，避免逐月 setMonth 漂移
+  // 每月重复锚定首次活动的"几号"，避免逐月 setMonth 漂移
   const anchorDom = new Date(activity.startDate).getDate();
 
   while (current <= end && current <= queryEnd) {
@@ -103,7 +105,8 @@ function expandRepeatingActivity(activity, startDate, endDate) {
     if (currentStr >= startDate && currentStr <= endDate) {
       instances.push({
         ...activity,
-        instanceDate: currentStr
+        instanceDate: currentStr,
+        _instanceKey: `${activity._id}_${currentStr}`  // 重复活动每个实例需要唯一键
       });
     }
     const next = advanceDate(current, activity.repeatType, activity.repeatDays, anchorDom);

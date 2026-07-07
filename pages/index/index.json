@@ -1,5 +1,1 @@
-{
-  "navigationBarTitleText": "日程帮",
-  "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
-}
+{"usingComponents": {"status-button": "/components/status-button/status-button"}, "navigationBarTitleText": "日程帮", "enablePullDownRefresh": true, "backgroundTextStyle": "dark"}

@@ -447,5 +447,48 @@ Page({
   getShortName(name = '') {
     const chars = Array.from(name || '');
     return chars.length > 2 ? chars.slice(-2).join('') : name;
+  },
+
+  // ===== v1.4.0 新增：状态按钮事件处理 =====
+
+  /**
+   * 完成状态回调
+   */
+  onStatusComplete(e) {
+    const { activityId, date, newStatus } = e.detail;
+    console.log('活动完成:', activityId, date);
+
+    // 更新本地数据
+    const activity = this.data.activity;
+    activity.status = 'completed';
+    this.setData({ activity });
+
+    // 刷新页面以同步最新状态
+    setTimeout(() => {
+      this.loadActivity(this.data.activityId);
+    }, 1500);
+  },
+
+  /**
+   * 取消/改期回调
+   */
+  onStatusCancel(e) {
+    const { activityId, scope, action, message } = e.detail;
+    console.log('活动取消/改期:', activityId, action, message);
+
+    // 刷新页面
+    wx.showToast({ title: message || '已处理', icon: 'none', duration: 1500 });
+    setTimeout(() => {
+      this.loadActivity(this.data.activityId);
+    }, 1000);
+  },
+
+  /**
+   * 删除活动回调（来自 status-button 的删除选项）
+   */
+  onStatusDelete(e) {
+    const { activityId } = e.detail;
+    // 调用原有的 onDelete 方法
+    this.onDelete();
   }
 });

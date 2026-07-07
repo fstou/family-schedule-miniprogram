@@ -1,3 +1,1 @@
-{
-  "navigationBarTitleText": "日程详情"
-}
+{"usingComponents": {"status-button": "/components/status-button/status-button"}, "navigationBarTitleText": "日程详情"}

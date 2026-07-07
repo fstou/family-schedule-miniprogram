@@ -49,6 +49,20 @@
   margin-top: 12rpx;
 }
 
+/* v1.4.0 新增：Hero卡片内容布局（左侧信息 + 右侧按钮） */
+.dh-main {
+  flex: 1;
+}
+
+.dh-status-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 2rpx solid rgba(255,255,255,0.25);
+}
+
 .progress-card {
   background: var(--bg-card);
   border-radius: var(--r-lg);

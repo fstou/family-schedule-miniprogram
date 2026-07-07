@@ -148,7 +148,31 @@ page {
   color: var(--text);
 }
 
-.btn-block { display: flex; width: 100%; }
+/* 按钮宽度溢出修复（v1.4.0）：
+ * 原问题：btn-block width:100% + action-row gap 导致总宽 > 100%
+ * 修复：改用 flex:1 让按钮自动分配空间，加 min-width:0 允许收缩
+ */
+.btn-block {
+  display: flex !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* action-row 特殊处理：让子按钮正确分配空间 */
+.action-row {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.action-row > .btn,
+.action-row > button.btn {
+  flex: 1;
+  width: 0; /* 让 flex:1 正确计算 */
+}
 .btn-sm { padding: 16rpx 24rpx; font-size: 24rpx; }
 .btn-danger { background: #FBD8E2; color: var(--rose); }
 
@@ -428,7 +452,8 @@ page {
   background: var(--bg-card);
   border-radius: var(--r-md);
   padding: 12rpx 8rpx;
-  min-height: 220rpx;
+  /* 自适应高度：5个活动 + 头部 + 内边距，每条活动约 36rpx */
+  min-height: 280rpx;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-sm);
@@ -465,14 +490,18 @@ page {
 
 .wc-more {
   font-size: 18rpx;
-  color: var(--text-light);
+  color: var(--primary);
   text-align: center;
   margin-top: 4rpx;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .month-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  /* 固定每行高度，让同行的所有单元格高度统一 */
+  grid-auto-rows: 140rpx;
   gap: 6rpx;
 }
 
@@ -484,7 +513,9 @@ page {
 }
 
 .mc-day {
-  aspect-ratio: 1;
+  /* 使用固定行高，配合grid-auto-rows确保同行单元格高度统一 */
+  min-height: 140rpx;
+  height: 100%;
   background: var(--bg-card);
   border-radius: 12rpx;
   padding: 8rpx 6rpx;
@@ -493,6 +524,8 @@ page {
   font-size: 24rpx;
   color: var(--text);
   box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .mc-day.other {
@@ -518,6 +551,7 @@ page {
   flex-direction: column;
   gap: 4rpx;
   margin-top: 4rpx;
+  flex: 1;
 }
 
 .mc-event-bar {

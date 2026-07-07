@@ -34,7 +34,30 @@ Page({
     // 测试项2：周起始日设置（false=周一开始，true=周日开始）
     weekStartsOnSunday: false,
     // 测试项3：全局展开状态
-    allExpanded: false
+    allExpanded: false,
+
+    // ============ v1.4.0 新增：时间网格 + 多孩子分栏数据 ============
+    // 时间网格视图（日视图）
+    timeGridHeight: 0,          // 网格总高度
+    timeStart: 6,               // 时间轴起始时间
+    timeEnd: 22,                // 时间轴结束时间
+    isTimeAxisExpanded: false,  // 是否扩展了默认范围
+    timeLabels: [],             // 时间轴刻度标签
+    gridEvents: [],             // 网格坐标化的活动卡片
+
+    // 多孩子分栏模式
+    childGridMode: 'single',    // 'single' | 'columns' | 'tabs'
+    childColumns: [],           // 分栏数据（2-3个孩子）
+    childTimeAxis: [],          // 统一时间轴（分栏模式）
+    childTabs: [],              // 标签页数据（≥4个孩子）
+    activeChildIndex: 0,        // 当前激活的标签页索引
+    currentChildId: '',          // 当前显示的孩子ID
+    canvasHeight: 1000,         // 分享Canvas高度（动态计算）
+    // v2: 周/月视图"该日活动"详情
+    dayDetailItems: [],
+    dayDetailLeftItems: [],
+    dayDetailRightItems: [],
+    dayDetailIsTwoChildren: false
   },
 
   async onLoad() {
@@ -66,15 +89,22 @@ Page({
     // 测试项2：从存储同步周起始日设置（设置页修改后回到首页能立即生效）
     const settings = wx.getStorageSync('scheduleSettings') || {};
     const newWeekStartsOnSunday = !!settings.weekStartsOnSunday;
-    if (newWeekStartsOnSunday !== this.data.weekStartsOnSunday) {
-      this.setData({ weekStartsOnSunday: newWeekStartsOnSunday });
+    const settingsChanged = newWeekStartsOnSunday !== this.data.weekStartsOnSunday;
+    this.setData({ weekStartsOnSunday: newWeekStartsOnSunday });
+
+    // 只有在以下情况才重新加载：首次加载 / 设置变更 / 强制刷新标记
+    if (this._firstLoadDone && !settingsChanged && !this._forceReload) {
+      return;
     }
+    this._forceReload = false;
     await this.loadChildren();
     await this.loadFamilyMembers();
     this.loadActivities();
+    this._firstLoadDone = true;
   },
 
   onPullDownRefresh() {
+    this._forceReload = true;
     this.loadChildren().then(() => this.loadActivities()).then(() => {
       wx.stopPullDownRefresh();
     }).catch(() => wx.stopPullDownRefresh());
@@ -99,6 +129,7 @@ Page({
             isFilterSelected: this.data.filter.childIds.includes(child._id)
           }))
         );
+        this._childMap = null; // 清除缓存
         this.setData({ children });
       }
     } catch (err) {
@@ -126,6 +157,7 @@ Page({
           }))
         );
         const currentRole = app.globalData.userInfo?.role || '';
+        this._familyMemberMap = null; // 清除缓存
         this.setData({
           familyMembers: displayMembers,
           familyName: family?.name || '日程帮家庭',
@@ -217,8 +249,14 @@ Page({
         }
 
         // 添加显示属性
-        const childMap = this.data.children.reduce((map, child) => {
+        // 缓存 childMap 到 this 上供下游方法（getChildInfoFromActivity 等）复用，避免每帧重建
+        const childMap = (this._childMap = this.data.children.reduce((map, child) => {
           map[child._id] = child;
+          return map;
+        }, {}));
+        // 缓存 familyMemberMap 供 formatAssignees 复用
+        this._familyMemberMap = (this.data.familyMembers || []).reduce((map, member) => {
+          map[member._id] = member;
           return map;
         }, {});
         const withDisplay = filtered.map(activity => {
@@ -232,6 +270,7 @@ Page({
           const childColors = colorUtil.getActivityChildColors(activity, this.data.children);
           return {
             ...activity,
+            instanceKey: activity._instanceKey || activity._id, // 唯一键避免 wx:key 重复
             instanceDate: activity.instanceDate || activity.startDate,
             typeColor: displayColor,
             displayColor,
@@ -249,18 +288,27 @@ Page({
           };
         });
 
-        // 日视图按时间排序
-        if (currentView === 'day') {
-          withDisplay.sort((a, b) => a.startTime.localeCompare(b.startTime));
-          this.setData({ todayStats: this.buildTodayStats(withDisplay) });
-        }
-
+        // 统一按 (instanceDate, startTime) 排序一次，下游不再重复 sort
+        withDisplay.sort((a, b) => {
+          const d = (a.instanceDate || '').localeCompare(b.instanceDate || '');
+          return d !== 0 ? d : a.startTime.localeCompare(b.startTime);
+        });
         this.setData({ activities: withDisplay });
 
-        if (currentView === 'week') {
+        if (currentView === 'day') {
+          this.setData({ todayStats: this.buildTodayStats(withDisplay) });
+          const children = this.data.children || [];
+          if (children.length > 1) {
+            this.buildChildTimeGrids(withDisplay, children);
+          } else {
+            this.buildTimeGrid(withDisplay);
+          }
+        } else if (currentView === 'week') {
           this.updateWeekViewEvents(withDisplay);
+          this.buildDayDetail(withDisplay);
         } else if (currentView === 'month') {
           this.updateMonthViewEvents(withDisplay);
+          this.buildDayDetail(withDisplay);
         }
       }
     } catch (err) {
@@ -388,9 +436,13 @@ Page({
 
   onDayTap(e) {
     const date = e.currentTarget.dataset.date;
-    // 测试项3：点击日期不跳转到日视图，仅更新当前选中日期
+    // 点击日期不跳转到日视图，仅更新当前选中日期 + 重建日详情（避免重复云函数调用）
     this.setData({ currentDate: date });
-    this.loadActivities();
+    if (this.data.currentView === 'week' || this.data.currentView === 'month') {
+      this.buildDayDetail(this.data.activities);
+    } else {
+      this.loadActivities();
+    }
   },
 
   // 测试项3：点击"查看日详情"才进入日视图
@@ -413,8 +465,10 @@ Page({
     const { currentView } = this.data;
     if (currentView === 'week') {
       this.updateWeekViewEvents(this.data.activities);
+      this.buildDayDetail(this.data.activities);
     } else if (currentView === 'month') {
       this.updateMonthViewEvents(this.data.activities);
+      this.buildDayDetail(this.data.activities);
     }
   },
 
@@ -574,42 +628,204 @@ Page({
 
   updateWeekViewEvents(activities) {
     const allExpanded = !!this.data.allExpanded;
+    const children = this.data.children || [];
+    const isTwoChildren = children.length === 2;
+
+    // activities 已按 (instanceDate, startTime) 排序，无需再 sort
     const weekDays = this.data.weekDays.map(day => {
-      const dayEvents = activities
-        .filter(a => a.instanceDate === day.date)
-        .sort((a, b) => a.startTime.localeCompare(b.startTime));
-      // 测试项3：根据全局 allExpanded 决定每格显示数量（收起2条，展开全部）
-      const visibleCount = allExpanded ? dayEvents.length : Math.min(2, dayEvents.length);
-      const visibleEvents = dayEvents.slice(0, visibleCount).map(a => ({
-        id: a._id,
-        date: a.instanceDate,
-        time: a.startTime,
-        title: a.title,
-        color: a.typeColor
-      }));
+      const dayEvents = [];
+      for (const a of activities) {
+        if (a.instanceDate === day.date) dayEvents.push(a);
+        else if (a.instanceDate > day.date) break; // 已排序过，提前退出
+      }
+
+      // 收起时每格最多显示3个（2孩子）或4个（单孩子），展开时显示全部
+      const maxPerCell = isTwoChildren ? 3 : 4;
+      const visibleCount = allExpanded ? dayEvents.length : Math.min(maxPerCell, dayEvents.length);
+      const visibleEvents = dayEvents.slice(0, visibleCount).map(a => {
+        const childInfo = this.getChildInfoFromActivity(a);
+        return {
+          id: a.instanceKey || a._id,
+          instanceKey: a.instanceKey || a._id,
+          date: a.instanceDate,
+          time: a.startTime,
+          endTime: a.endTime || '',
+          title: a.title,
+          color: a.typeColor,
+          period: this.getPeriodLabel(a.startTime),
+          periodName: this.getPeriodName(this.getPeriodLabel(a.startTime)),
+          durationText: this.formatDuration(a.startTime, a.endTime),
+          childIds: a.childIds || (a.childId ? [a.childId] : []),
+          childInfo,
+          // 2孩子时按主孩子分列到左右
+          childSide: isTwoChildren && childInfo
+            ? (childInfo.id === children[0]._id ? 'left' : 'right')
+            : ''
+        };
+      });
+
+      // 2孩子时按左右分组
+      const leftEvents = isTwoChildren
+        ? visibleEvents.filter(e => e.childSide === 'left')
+        : [];
+      const rightEvents = isTwoChildren
+        ? visibleEvents.filter(e => e.childSide === 'right')
+        : [];
+
       const totalCount = dayEvents.length;
       const moreCount = totalCount - visibleCount;
-      return { ...day, events: visibleEvents, allEvents: dayEvents, moreCount, totalCount };
+
+      return {
+        ...day,
+        events: visibleEvents,
+        allEvents: dayEvents,
+        leftEvents,
+        rightEvents,
+        isTwoChildren,
+        moreCount,
+        totalCount
+      };
     });
     this.setData({ weekDays });
   },
 
+  /**
+   * 从活动中提取主要孩子的信息（用于周/月视图颜色指示器）
+   */
+  getChildInfoFromActivity(activity) {
+    const childIds = activity.childIds || (activity.childId ? [activity.childId] : []);
+    if (childIds.length === 0) return null;
+
+    // 优先使用缓存的 childMap（避免重复 reduce）；缓存不存在时即时构建
+    let childMap = this._childMap;
+    if (!childMap) {
+      const children = this.data.children || [];
+      childMap = this._childMap = children.reduce((m, c) => { m[c._id] = c; return m; }, {});
+    }
+    const primaryChild = childMap[childIds[0]];
+    if (!primaryChild) return null;
+
+    return {
+      id: primaryChild._id,
+      shortName: primaryChild.shortName || this.getShortName(primaryChild.name),
+      color: primaryChild.color || '#999',
+      isMultiChild: childIds.length > 1
+    };
+  },
+
   updateMonthViewEvents(activities) {
     const allExpanded = !!this.data.allExpanded;
+    const children = this.data.children || [];
+    const isTwoChildren = children.length === 2;
+
+    // activities 已按 (instanceDate, startTime) 排序
     const monthDays = this.data.monthDays.map(day => {
       if (day.isOtherMonth) return day;
-      const dayEvents = activities.filter(a => a.instanceDate === day.date);
-      // 测试项3：根据全局 allExpanded 决定每格显示条数（收起3条，展开全部）
-      const visibleCount = allExpanded ? dayEvents.length : Math.min(3, dayEvents.length);
-      const eventBars = dayEvents.slice(0, visibleCount).map(a => ({ color: a.typeColor }));
+      const dayEvents = [];
+      for (const a of activities) {
+        if (a.instanceDate === day.date) dayEvents.push(a);
+        else if (a.instanceDate > day.date) break;
+      }
+      const visibleCount = allExpanded ? dayEvents.length : Math.min(4, dayEvents.length);
+      const eventBars = dayEvents.slice(0, visibleCount).map(a => {
+        const childInfo = this.getChildInfoFromActivity(a);
+        return {
+          color: a.typeColor,
+          period: this.getPeriodLabel(a.startTime),
+          childSide: isTwoChildren && childInfo
+            ? (childInfo.id === children[0]._id ? 'left' : 'right')
+            : ''
+        };
+      });
+
+      // 2孩子分列分组
+      const leftBars = isTwoChildren ? eventBars.filter(b => b.childSide === 'left') : [];
+      const rightBars = isTwoChildren ? eventBars.filter(b => b.childSide === 'right') : [];
+
       return {
         ...day,
         events: dayEvents,
         eventBars,
+        leftBars,
+        rightBars,
+        isTwoChildren,
         eventCount: dayEvents.length
       };
     });
     this.setData({ monthDays });
+  },
+
+  /**
+   * v2: 构建周/月视图"该日活动"详情（参考截图设计）
+   * 自适应时间块，左侧时间纵列 + 右侧大卡片，2孩子左右分列
+   * activities 已按 (instanceDate, startTime) 排序，用早停优化
+   */
+  buildDayDetail(activities) {
+    const { currentDate, children } = this.data;
+    // 二分定位：找到当前日期的活动区间
+    const dayEvents = [];
+    for (const a of activities || []) {
+      if (a.instanceDate === currentDate) dayEvents.push(a);
+      else if (a.instanceDate > currentDate) break;
+    }
+
+    if (dayEvents.length === 0) {
+      this.setData({
+        dayDetailItems: [],
+        dayDetailIsTwoChildren: false
+      });
+      return;
+    }
+
+    const isTwoChildren = (children || []).length === 2;
+    const childMap = this._childMap || (this.data.children || []).reduce((m, c) => { m[c._id] = c; return m; }, {});
+
+    const items = dayEvents.map(a => {
+      const childIds = a.childIds || (a.childId ? [a.childId] : []);
+      const primaryChildId = childIds[0] || '';
+      const primaryChild = childMap[primaryChildId] || {};
+      const childInfo = this.getChildInfoFromActivity(a);
+
+      // 2孩子时按主孩子分列
+      const childSide = isTwoChildren && childInfo
+        ? (childInfo.id === children[0]._id ? 'left' : 'right')
+        : '';
+
+      return {
+        instanceKey: a.instanceKey || a._id,
+        id: a._id,
+        title: a.title,
+        startTime: a.startTime,
+        endTime: a.endTime || '',
+        durationText: this.formatDuration(a.startTime, a.endTime),
+        typeIcon: a.typeIcon,
+        typeName: a.typeName,
+        typeColor: a.typeColor,
+        typeBg: a.typeBg,
+        typeFg: a.typeFg,
+        // 孩子信息
+        childId: primaryChildId,
+        childName: primaryChild.name || '',
+        childShortName: primaryChild.shortName || this.getShortName(primaryChild.name || ''),
+        childColor: primaryChild.color || '#999',
+        childSide,
+        // 地点
+        location: a.institution || a.locationName || '',
+        // 接送人
+        assigneesText: a.assigneesText || ''
+      };
+    });
+
+    // 2孩子时按左右分组
+    const leftItems = isTwoChildren ? items.filter(i => i.childSide === 'left') : [];
+    const rightItems = isTwoChildren ? items.filter(i => i.childSide === 'right') : [];
+
+    this.setData({
+      dayDetailItems: items,
+      dayDetailLeftItems: leftItems,
+      dayDetailRightItems: rightItems,
+      dayDetailIsTwoChildren: isTwoChildren
+    });
   },
 
   // ============ 工具方法 ============
@@ -634,10 +850,14 @@ Page({
   },
 
   formatAssignees(activity) {
-    const memberMap = this.data.familyMembers.reduce((map, member) => {
-      map[member._id] = member;
-      return map;
-    }, {});
+    // 优先使用缓存的 memberMap（避免 N 次 reduce）；缓存不存在时即时构建
+    let memberMap = this._familyMemberMap;
+    if (!memberMap) {
+      memberMap = this._familyMemberMap = (this.data.familyMembers || []).reduce((map, member) => {
+        map[member._id] = member;
+        return map;
+      }, {});
+    }
     const buildAssignee = (memberId, label) => {
       const member = memberMap[memberId];
       if (!member) return null;
@@ -705,6 +925,371 @@ Page({
   getShortName(name = '') {
     const chars = Array.from(name);
     return chars.length > 2 ? chars.slice(-2).join('') : name;
+  },
+
+  // ============ v1.4.0 新增：时间网格视图（日视图重构） ============
+
+  /**
+   * 构建时间网格数据（动态时间轴 + 活动精确定位）
+   * 默认范围：6:00-22:00，超出时自动扩展
+   */
+  buildTimeGrid(activities) {
+    const DEFAULT_START = 6;    // 默认开始时间
+    const DEFAULT_END = 22;     // 默认结束时间
+    const MIN_TIME = 4;         // 最小允许起始时间
+    const MAX_TIME = 24;        // 最大结束时间
+    // v2: 56rpx/小时（16小时=896rpx），适配手机一屏
+    const HOUR_HEIGHT = 56;
+
+    // 找出实际活动的最早和最晚时间
+    let earliestHour = DEFAULT_START;
+    let latestHour = DEFAULT_END;
+
+    if (activities && activities.length > 0) {
+      activities.forEach(a => {
+        if (!a.startTime) return;
+        const startH = parseInt(a.startTime.split(':')[0]);
+        let endH;
+        if (a.endTime) {
+          endH = parseInt(a.endTime.split(':')[0]);
+        } else {
+          endH = startH + 1;
+        }
+        if (!isNaN(startH) && startH < earliestHour) earliestHour = startH;
+        if (!isNaN(endH) && endH > latestHour) latestHour = endH;
+      });
+    }
+
+    // 自动扩展范围
+    let TIME_START = Math.max(MIN_TIME, Math.floor(earliestHour));
+    let TIME_END = Math.min(MAX_TIME, Math.ceil(latestHour) + 1);
+    TIME_START = Math.min(TIME_START, DEFAULT_START);
+    TIME_END = Math.max(TIME_END, DEFAULT_END);
+
+    const TOTAL_HOURS = TIME_END - TIME_START;
+    const GRID_HEIGHT = TOTAL_HOURS * HOUR_HEIGHT;
+
+    // 将活动转换为网格坐标
+    const gridEvents = (activities || []).map(activity => {
+      if (!activity.startTime || !activity.endTime) return null;
+
+      const [startH, startM] = activity.startTime.split(':').map(Number);
+      const [endH, endM] = activity.endTime.split(':').map(Number);
+      if ([startH, startM, endH, endM].some(isNaN)) return null;
+
+      const startOffset = ((startH - TIME_START) + startM / 60) * HOUR_HEIGHT;
+      const duration = ((endH * 60 + endM) - (startH * 60 + startM)) * (HOUR_HEIGHT / 60);
+
+      return {
+        ...activity,
+        top: startOffset,
+        height: Math.max(duration, 40),
+        period: this.getPeriodLabel(startH),
+        isOutOfRange: startH < DEFAULT_START || endH > DEFAULT_END
+      };
+    }).filter(Boolean);
+
+    // v2: 时间轴标签改为每2小时一个刻度（只显示偶数小时+起止边界）
+    const timeLabels = [];
+    for (let h = TIME_START; h <= TIME_END; h++) {
+      const showLabel = (h % 2 === 0) || h === TIME_START || h === TIME_END;
+      if (showLabel) {
+        timeLabels.push({
+          time: `${h}:00`,
+          offset: (h - TIME_START) * HOUR_HEIGHT,
+          isPeriodDivider: h === 12 || h === 18,
+          isDefaultBoundary: h === DEFAULT_START || h === DEFAULT_END,
+          isExpandedRange: h < DEFAULT_START || h > DEFAULT_END
+        });
+      }
+    }
+
+    // v1.4.1：时段分隔线偏移（上午=6-12 下午=12-18 晚上=18-22+）
+    const morningEndOffset = Math.max(0, (12 - TIME_START) * HOUR_HEIGHT);
+    const eveningStartOffset = Math.max(0, (18 - TIME_START) * HOUR_HEIGHT);
+    // 默认区间内的活动数
+    const inRangeCount = gridEvents.filter(e => !e.isOutOfRange).length;
+
+    this.setData({
+      childGridMode: 'single',
+      timeGridHeight: GRID_HEIGHT,
+      timeStart: TIME_START,
+      timeEnd: TIME_END,
+      isTimeAxisExpanded: TIME_START < DEFAULT_START || TIME_END > DEFAULT_END,
+      timeLabels,
+      gridEvents,
+      morningEndOffset,
+      eveningStartOffset,
+      timeGridInRangeCount: inRangeCount
+    });
+  },
+
+  /**
+   * 获取时段标签（上午/下午/晚上）
+   */
+  getPeriodLabel(timeStrOrHour) {
+    const hour = typeof timeStrOrHour === 'string'
+      ? parseInt(timeStrOrHour.split(':')[0])
+      : timeStrOrHour;
+    if (hour < 12) return 'morning';
+    if (hour < 18) return 'afternoon';
+    return 'evening';
+  },
+
+  /**
+   * 获取时段中文名称（用于显示）
+   */
+  getPeriodName(period) {
+    const map = { morning: '上午', afternoon: '下午', evening: '晚上' };
+    return map[period] || '';
+  },
+
+  /**
+   * 格式化持续时间（如 "1小时30分" 或 "45分钟"）
+   */
+  formatDuration(startTime, endTime) {
+    if (!startTime || !endTime) return '';
+    const [sh, sm] = startTime.split(':').map(Number);
+    const [eh, em] = endTime.split(':').map(Number);
+    if ([sh, sm, eh, em].some(isNaN)) return '';
+    const totalMinutes = (eh * 60 + em) - (sh * 60 + sm);
+    if (totalMinutes <= 0) return '';
+    if (totalMinutes >= 60) {
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      return m > 0 ? `${h}时${m}分` : `${h}小时`;
+    }
+    return `${totalMinutes}分钟`;
+  },
+
+  // ============ v1.4.0 新增：多孩子分栏逻辑 ============
+
+  /**
+   * 构建多孩子时间网格（与 buildTimeGrid 统一适配）
+   */
+  buildChildTimeGrids(activities, children) {
+    if (!children || children.length === 0) {
+      this.setData({ childGridMode: 'single' });
+      this.buildTimeGrid(activities);
+      return;
+    }
+
+    if (children.length === 1) {
+      this.setData({
+        childGridMode: 'single',
+        childColumns: [{
+          childId: children[0]._id,
+          name: children[0].name,
+          shortName: children[0].shortName || this.getShortName(children[0].name),
+          color: children[0].color || '#999',
+          avatarUrl: children[0].avatarUrl || '',
+          eventCount: (activities || []).length
+        }]
+      });
+      this.buildTimeGrid(activities);
+      return;
+    }
+
+    // ≥4个孩子：标签页模式
+    if (children.length >= 4) {
+      this.setData({
+        childGridMode: 'tabs',
+        activeChildIndex: 0,
+        childTabs: children.map(c => ({
+          childId: c._id,
+          name: c.name,
+          shortName: c.shortName || this.getShortName(c.name),
+          color: c.color || '#999',
+          avatarUrl: c.avatarUrl || ''
+        }))
+      });
+
+      const firstChild = children[0];
+      const firstChildActivities = (activities || [])
+        .filter(a => ((a.childIds || []).includes(firstChild._id)))
+        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+      this.buildTimeGrid(firstChildActivities);
+      this.setData({ currentChildId: firstChild._id });
+      return;
+    }
+
+    // 2-3个孩子：分栏模式（共享统一时间轴）
+    const { TIME_START, TIME_END, HOUR_HEIGHT } = this.calcTimeAxisRange(activities);
+    const columns = children.map(child => {
+      const childActivities = (activities || [])
+        .filter(a => ((a.childIds || []).includes(child._id)))
+        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+      const gridEvents = childActivities.map(activity => {
+        if (!activity.startTime || !activity.endTime) return null;
+        const [startH, startM] = activity.startTime.split(':').map(Number);
+        const [endH, endM] = activity.endTime.split(':').map(Number);
+        if ([startH, startM, endH, endM].some(isNaN)) return null;
+
+        const startOffset = ((startH - TIME_START) + startM / 60) * HOUR_HEIGHT;
+        const duration = ((endH * 60 + endM) - (startH * 60 + startM)) * (HOUR_HEIGHT / 60);
+
+        return {
+          ...activity,
+          top: startOffset,
+          height: Math.max(duration, 40),
+          period: this.getPeriodLabel(startH)
+        };
+      }).filter(Boolean);
+
+      return {
+        childId: child._id,
+        name: child.name,
+        shortName: child.shortName || this.getShortName(child.name),
+        color: child.color || '#999',
+        avatarUrl: child.avatarUrl || '',
+        gridEvents,
+        eventCount: childActivities.length
+      };
+    }).filter(col => col.eventCount > 0 || true);
+
+    // 统一时间轴
+    const timeAxis = this.buildTimeAxis(TIME_START, TIME_END, HOUR_HEIGHT);
+    const GRID_HEIGHT = (TIME_END - TIME_START) * HOUR_HEIGHT;
+
+    // v1.4.1：时段分隔线偏移
+    const morningEndOffset = Math.max(0, (12 - TIME_START) * HOUR_HEIGHT);
+    const eveningStartOffset = Math.max(0, (18 - TIME_START) * HOUR_HEIGHT);
+
+    this.setData({
+      childGridMode: 'columns',
+      childColumns: columns,
+      childTimeAxis: timeAxis,
+      timeGridHeight: GRID_HEIGHT,
+      timeStart: TIME_START,
+      timeEnd: TIME_END,
+      isTimeAxisExpanded: TIME_START < 6 || TIME_END > 22,
+      morningEndOffset,
+      eveningStartOffset
+    });
+  },
+
+  /**
+   * 计算时间轴范围（供 buildChildTimeGrids 复用）
+   */
+  calcTimeAxisRange(activities) {
+    const DEFAULT_START = 6, DEFAULT_END = 22, MIN_TIME = 4, MAX_TIME = 24;
+    let earliest = DEFAULT_START, latest = DEFAULT_END;
+
+    if (activities && activities.length > 0) {
+      activities.forEach(a => {
+        if (!a.startTime) return;
+        const sH = parseInt(a.startTime.split(':')[0]);
+        let eH = a.endTime ? parseInt(a.endTime.split(':')[0]) : sH + 1;
+        if (!isNaN(sH) && sH < earliest) earliest = sH;
+        if (!isNaN(eH) && eH > latest) latest = eH;
+      });
+    }
+
+    const ts = Math.max(MIN_TIME, Math.floor(earliest));
+    const te = Math.min(MAX_TIME, Math.ceil(latest) + 1);
+    // v2: 统一56rpx/小时 + 2小时间隔，适配手机一屏
+    const HOUR_HEIGHT = 56;
+
+    return {
+      TIME_START: Math.min(ts, DEFAULT_START),
+      TIME_END: Math.max(te, DEFAULT_END),
+      HOUR_HEIGHT
+    };
+  },
+
+  /**
+   * 生成统一的时间轴刻度标签
+   */
+  buildTimeAxis(TIME_START, TIME_END, HOUR_HEIGHT) {
+    const labels = [];
+    for (let h = TIME_START; h <= TIME_END; h++) {
+      const showLabel = (h % 2 === 0) || h === TIME_START || h === TIME_END;
+      if (showLabel) {
+        labels.push({
+          time: `${h}:00`,
+          offset: (h - TIME_START) * HOUR_HEIGHT,
+          isPeriodDivider: h === 12 || h === 18,
+          isDefaultBoundary: h === 6 || h === 22,
+          isExpandedRange: h < 6 || h > 22
+        });
+      }
+    }
+    return labels;
+  },
+
+  /**
+   * 切换孩子标签页（≥4个孩子模式）
+   */
+  onSwitchChildTab(e) {
+    const index = e.currentTarget.dataset.index;
+    const tabs = this.data.childTabs || [];
+    if (index < 0 || index >= tabs.length) return;
+
+    const targetChild = tabs[index];
+    this.setData({ activeChildIndex: index, currentChildId: targetChild.childId });
+
+    // 加载该孩子的活动并重建timeGrid
+    const childActivities = (this.data.activities || [])
+      .filter(a => ((a.childIds || []).includes(targetChild.childId)))
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    this.buildTimeGrid(childActivities);
+  },
+
+  // ============ v1.4.0 新增：长图分享功能 ============
+
+  /**
+   * 点击分享按钮
+   * 触发分享长图生成流程
+   */
+  async onShareTap() {
+    try {
+      wx.showLoading({ title: '生成图片中...', mask: true });
+
+      // 动态导入 shareCanvas 工具类
+      const ShareCanvas = require('../../utils/shareCanvas');
+      const shareCanvas = new ShareCanvas();
+
+      // 先设置 canvas 高度（预估）
+      const activities = this.data.activities || [];
+      this.setData({ canvasHeight: Math.max(1200, 200 + activities.length * 160 + 150) });
+
+      // 等待 DOM 更新后初始化 Canvas
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      await shareCanvas.init('shareCanvas');
+
+      const filePath = await shareCanvas.generateDayViewImage({
+        activities: this.data.activities,
+        date: this.data.currentDate,
+        dateTitle: this.data.dateTitle,
+        familyName: this.data.familyName,
+        children: this.data.children
+      });
+
+      wx.hideLoading();
+
+      // 弹出选择菜单
+      wx.showActionSheet({
+        itemList: ['保存到相册', '分享给微信好友'],
+        success: async (res) => {
+          if (res.tapIndex === 0) {
+            await ShareCanvas.saveToAlbum(filePath);
+            wx.showToast({ title: '已保存到相册', icon: 'success' });
+          } else if (res.tapIndex === 1) {
+            await ShareCanvas.shareToFriend(filePath);
+            wx.showToast({ title: '已发送', icon: 'success' });
+          }
+        },
+        fail: () => { /* 用户取消 */ }
+      });
+
+    } catch (err) {
+      wx.hideLoading();
+      console.error('生成分享图失败:', err);
+      wx.showToast({ title: '生成失败，请重试', icon: 'none' });
+    }
   },
 
   withFilterChildState(children, selectedChildIds = this.data.filter.childIds) {

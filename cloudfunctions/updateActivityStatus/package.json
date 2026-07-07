@@ -1,0 +1,1 @@
+{"name": "updateActivityStatus", "version": "1.0.0", "description": "更新活动状态（完成/取消/改期）- v1.4.0", "main": "index.js", "dependencies": {"wx-server-sdk": "~2.6.3"}}
