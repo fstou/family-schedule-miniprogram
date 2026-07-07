@@ -33,30 +33,25 @@
     <view class="date-nav">
       <view class="nav-btn" bindtap="onPrevDate">‹</view>
       <view class="nav-current">
-        <view class="nav-today">{{currentDate === today ? '今天' : '日期'}}</view>
         <view class="nav-date">{{dateTitle}}</view>
       </view>
       <view class="nav-btn" bindtap="onNextDate">›</view>
     </view>
 
-    <!-- 今日概览 -->
-    <view class="day-overview" wx:if="{{todayStats}}">
-      <view class="overview-info">
-        <view class="overview-total">今日共 {{todayStats.total}} 项活动</view>
-        <view class="overview-meta">{{todayStats.childCount}} 个孩子 · {{todayStats.assigneeCount}} 位接送人</view>
-      </view>
-      <view class="overview-avatars">
+    <!-- 内联概览（紧凑单行，替代原独立橙色卡片） -->
+    <view class="day-overview-inline" wx:if="{{todayStats}}">
+      <text class="doi-text">{{todayStats.total}} 项 · {{todayStats.childCount}} 个孩子</text>
+      <view class="doi-avatars">
         <block wx:for="{{children}}" wx:key="_id" wx:for-item="child">
           <block wx:if="{{todayStats.childIds.indexOf(child._id) >= 0}}">
-            <image class="overview-avatar overview-avatar-image" wx:if="{{child.avatarUrl}}" src="{{child.avatarUrl}}" mode="aspectFill"/>
-            <view class="overview-avatar" wx:else style="background: {{child.color}};">{{child.shortName}}</view>
+            <view class="doi-dot" style="background: {{child.color}};">{{child.shortName}}</view>
           </block>
         </block>
       </view>
     </view>
 
-    <!-- ============ v1.4.1 重构：时间网格视图 — 分隔线方案 ============ -->
-    <view class="time-grid-container">
+    <!-- ============ v1.4.1 重构：时间网格视图 — 独立滚动区域 ============ -->
+    <scroll-view class="time-grid-scroll" scroll-y enhanced show-scrollbar="{{false}}" >
       <!-- 单孩子模式：完整时间网格 -->
       <view class="time-grid" wx:if="{{childGridMode === 'single'}}" style="height: {{timeGridHeight}}rpx;">
         <!-- 左侧时间轴列 -->
@@ -68,9 +63,9 @@
           >
             <text>{{item.time}}</text>
           </view>
-          <!-- 默认区间边界标记（6:00 / 22:00） -->
-          <view class="tg-boundary-marker" wx:if="{{isTimeAxisExpanded && timeStart < 6}}" style="top: {{(6 - timeStart) * (timeGridHeight / (timeEnd - timeStart))}}rpx;">
-            <text>⬆ 6:00</text>
+          <!-- 默认区间边界标记（8:00 / 22:00） -->
+          <view class="tg-boundary-marker" wx:if="{{isTimeAxisExpanded && timeStart < 8}}" style="top: {{(8 - timeStart) * (timeGridHeight / (timeEnd - timeStart))}}rpx;">
+            <text>⬆ 8:00</text>
           </view>
           <view class="tg-boundary-marker" wx:if="{{isTimeAxisExpanded && timeEnd > 22}}" style="top: {{(22 - timeStart) * (timeGridHeight / (timeEnd - timeStart))}}rpx;">
             <text>⬇ 22:00</text>
@@ -93,12 +88,16 @@
           <view
             class="tg-event {{item.isOutOfRange ? 'out-of-range' : ''}}"
             wx:for="{{gridEvents}}" wx:key="instanceKey"
-            style="top: {{item.top}}rpx; height: {{item.height}}rpx; background: {{item.typeBg}};"
+            style="top: {{item.top}}rpx; height: {{item.height}}rpx; border-left-color: {{item.blockColor}};"
             bindtap="onActivityTap" data-id="{{item._id}}"
           >
-            <view class="tge-time">{{item.startTime}}-{{item.endTime}}</view>
+            <view class="tge-time">{{item.startTime}}<text class="tge-arrow">↓</text>{{item.endTime}}</view>
             <view class="tge-title">{{item.title}}</view>
-            <view class="tge-meta">{{item.typeIcon}} {{item.typeName}}</view>
+            <view class="tge-foot" wx:if="{{item.height >= 80}}">
+              <view class="tge-chip" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
+              <text class="tge-extra" wx:if="{{item.location && item.height >= 130}}">📍{{item.location}}</text>
+              <text class="tge-extra" wx:if="{{item.assigneesText && item.height >= 130}}">{{item.assigneesText}}</text>
+            </view>
           </view>
         </view>
       </view>
@@ -114,12 +113,12 @@
           >
             <text>{{item.time}}</text>
           </view>
-          <!-- 默认区间边界标记 -->
-          <view class="tg-boundary-marker" wx:if="{{isTimeAxisExpanded && timeStart < 6}}" style="top: {{(6 - timeStart) * (timeGridHeight / (timeEnd - timeStart))}}rpx;">
-            <text>6:00</text>
+          <!-- 默认区间边界标记（8:00 / 22:00） -->
+          <view class="tg-boundary-marker" wx:if="{{isTimeAxisExpanded && timeStart < 8}}" style="top: {{(8 - timeStart) * (timeGridHeight / (timeEnd - timeStart))}}rpx;">
+            <text>⬆ 8:00</text>
           </view>
           <view class="tg-boundary-marker" wx:if="{{isTimeAxisExpanded && timeEnd > 22}}" style="top: {{(22 - timeStart) * (timeGridHeight / (timeEnd - timeStart))}}rpx;">
-            <text>22:00</text>
+            <text>⬇ 22:00</text>
           </view>
         </view>
 
@@ -147,11 +146,14 @@
                   class="tg-child-event"
                   wx:for="{{item.gridEvents}}" wx:key="instanceKey"
                   wx:for-item="event"
-                  style="top: {{event.top}}rpx; height: {{event.height}}rpx; background: {{event.typeBg}};"
+                  style="top: {{event.top}}rpx; height: {{event.height}}rpx; border-left-color: {{event.blockColor}};"
                   bindtap="onActivityTap" data-id="{{event._id}}"
                 >
-                  <view class="tge-time">{{event.startTime}}-{{event.endTime}}</view>
+                  <view class="tge-time">{{event.startTime}}<text class="tge-arrow">↓</text>{{event.endTime}}</view>
                   <view class="tge-title">{{event.title}}</view>
+                  <view class="tge-foot" wx:if="{{event.height >= 80}}">
+                    <view class="tge-chip" style="background: {{event.typeBg}}; color: {{event.typeFg}};">{{event.typeIcon}} {{event.typeName}}</view>
+                  </view>
                 </view>
 
                 <!-- 空状态 -->
@@ -197,15 +199,20 @@
             </view>
 
             <view class="tg-event" wx:for="{{gridEvents}}" wx:key="instanceKey"
-                  style="top: {{item.top}}rpx; height: {{item.height}}rpx; background: {{item.typeBg}};"
+                  style="top: {{item.top}}rpx; height: {{item.height}}rpx; border-left-color: {{item.blockColor}};"
                   bindtap="onActivityTap" data-id="{{item._id}}">
-              <view class="tge-time">{{item.startTime}}-{{item.endTime}}</view>
+              <view class="tge-time">{{item.startTime}}<text class="tge-arrow">↓</text>{{item.endTime}}</view>
               <view class="tge-title">{{item.title}}</view>
+              <view class="tge-foot" wx:if="{{item.height >= 80}}">
+                <view class="tge-chip" style="background: {{item.typeBg}}; color: {{item.typeFg}};">{{item.typeIcon}} {{item.typeName}}</view>
+                <text class="tge-extra" wx:if="{{item.location && item.height >= 130}}">📍{{item.location}}</text>
+                <text class="tge-extra" wx:if="{{item.assigneesText && item.height >= 130}}">{{item.assigneesText}}</text>
+              </view>
             </view>
           </view>
         </view>
       </view>
-    </view>
+    </scroll-view>
 
     <!-- === 原有时间线（无孩子时的简单模式，保持兼容）=== -->
     <view class="timeline" wx:if="{{activities.length > 0 && !childGridMode}}">
@@ -253,7 +260,6 @@
     <view class="date-nav period-nav">
       <view class="nav-btn nav-btn-wide" bindtap="onPrevDate">‹ 上周</view>
       <view class="nav-current period-current">
-        <view class="nav-today">周视图</view>
         <view class="nav-date">{{dateTitle}}</view>
       </view>
       <view class="nav-btn nav-btn-wide" bindtap="onNextDate">下周 ›</view>
@@ -269,37 +275,31 @@
           <view class="wc-num">{{item.dayNum}}</view>
         </view>
         <view class="wc-events">
-          <!-- 2孩子时左右分列 -->
-          <block wx:if="{{item.isTwoChildren}}">
+          <!-- 多孩子冲突日：左右分栏药丸卡片 -->
+          <block wx:if="{{item.needsSplit}}">
             <view class="wc-split">
               <view class="wc-split-col wc-split-left">
-                <view class="wc-event-row" wx:for="{{item.leftEvents}}" wx:key="id" wx:for-item="event"
-                      style="border-left-color: {{event.childInfo.color}};"
+                <view class="wc-pill" wx:for="{{item.leftEvents}}" wx:key="id" wx:for-item="event"
+                      style="background: {{event.pillColor}};"
                       catchtap="onActivityTap" data-id="{{event.id}}" data-date="{{event.date}}">
-                  <text class="wcer-time">{{event.time}}</text>
-                  <view class="wcer-bar" style="background: {{event.color}};"></view>
-                  <text class="wcer-type">{{event.title}}</text>
+                  <text class="wcp-text">{{event.timeShort}}</text>
                 </view>
               </view>
               <view class="wc-split-col wc-split-right">
-                <view class="wc-event-row" wx:for="{{item.rightEvents}}" wx:key="id" wx:for-item="event"
-                      style="border-left-color: {{event.childInfo.color}};"
+                <view class="wc-pill" wx:for="{{item.rightEvents}}" wx:key="id" wx:for-item="event"
+                      style="background: {{event.pillColor}};"
                       catchtap="onActivityTap" data-id="{{event.id}}" data-date="{{event.date}}">
-                  <text class="wcer-time">{{event.time}}</text>
-                  <view class="wcer-bar" style="background: {{event.color}};"></view>
-                  <text class="wcer-type">{{event.title}}</text>
+                  <text class="wcp-text">{{event.timeShort}}</text>
                 </view>
               </view>
             </view>
           </block>
-          <!-- 单孩子/≥3孩子：原紧凑列表 -->
+          <!-- 单孩子/无冲突日：通栏药丸卡片 -->
           <block wx:else>
-            <view class="wc-event-row" wx:for="{{item.events}}" wx:key="id" wx:for-item="event"
-                  style="border-left-color: {{event.childInfo.color}};"
+            <view class="wc-pill wc-pill-full" wx:for="{{item.events}}" wx:key="id" wx:for-item="event"
+                  style="background: {{event.pillColor}};"
                   catchtap="onActivityTap" data-id="{{event.id}}" data-date="{{event.date}}">
-              <text class="wcer-time">{{event.time}}</text>
-              <view class="wcer-bar" style="background: {{event.color}};"></view>
-              <text class="wcer-type">{{event.title}}</text>
+              <text class="wcp-text">{{event.timeShort}}</text>
             </view>
           </block>
           <view class="wc-more" wx:if="{{item.moreCount > 0}}">+{{item.moreCount}}项</view>
@@ -307,7 +307,7 @@
       </view>
     </view>
 
-    <!-- v2: 该日活动 — 截图风格时间块+孩子分列+丰富卡片 -->
+    <!-- v2: 该日活动 — 截图风格时间块+彩色竖线+大卡片 -->
     <view class="section-title-row">
       <view class="section-title">该日活动</view>
       <view class="expand-toggle" bindtap="onToggleAllExpand">
@@ -316,70 +316,91 @@
       </view>
     </view>
 
-    <!-- 2孩子分列（截图风格） -->
-    <view class="day-detail-split" wx:if="{{dayDetailIsTwoChildren && dayDetailItems.length > 0}}">
+    <!-- 多孩子冲突日：左右分栏 -->
+    <view class="dd-split" wx:if="{{dayDetailNeedsSplit && dayDetailItems.length > 0}}">
       <view class="dds-col">
-        <view class="day-detail-item" wx:for="{{dayDetailLeftItems}}" wx:key="instanceKey"
-              bindtap="onActivityTap" data-id="{{item.id}}" style="border-left-color: {{item.childColor}};">
-          <view class="ddi-time-block">
-            <text class="ddi-time">{{item.startTime}}</text>
-            <text class="ddi-dot" style="background: {{item.childColor}};"></text>
-            <text class="ddi-duration">{{item.durationText}}</text>
+        <view class="dd-row" wx:for="{{dayDetailLeftItems}}" wx:key="instanceKey"
+              bindtap="onActivityTap" data-id="{{item.id}}">
+          <!-- 左侧时间块 -->
+          <view class="dd-time-col">
+            <text class="dd-start">{{item.startTime}}</text>
+            <text class="dd-dur">{{item.durationText}}</text>
+            <text class="dd-end">↓ {{item.endTime}}</text>
           </view>
-          <view class="ddi-card" style="border-left-color: {{item.childColor}};">
-            <view class="ddi-card-title">{{item.title}}</view>
-            <view class="ddi-card-meta">
-              <view class="ddi-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
-                <text class="ddi-tag-icon">{{item.typeIcon}}</text>
-                <text class="ddi-tag-name">{{item.childShortName || item.childName}}</text>
+          <!-- 彩色竖线分隔 -->
+          <view class="dd-sep-bar" style="background: {{item.childColor}};">
+            <view class="dd-dot" style="background: {{item.childColor}};"></view>
+          </view>
+          <!-- 右侧卡片 -->
+          <view class="dd-card">
+            <text class="dd-title">{{item.title}}</text>
+            <view class="dd-meta">
+              <view class="dd-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
+                <text class="dd-tag-icon">{{item.typeIcon}}</text>
+                <text class="dd-tag-name">{{item.typeName}}</text>
               </view>
-              <text class="ddi-card-extra" wx:if="{{item.location}}">{{item.location}}</text>
-              <text class="ddi-card-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
+              <text class="dd-child-name">{{item.childShortName || item.childName}}</text>
+            </view>
+            <view class="dd-extras">
+              <text class="dd-extra" wx:if="{{item.location}}">📍 {{item.location}}</text>
+              <text class="dd-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
             </view>
           </view>
         </view>
       </view>
       <view class="dds-col">
-        <view class="day-detail-item" wx:for="{{dayDetailRightItems}}" wx:key="instanceKey"
-              bindtap="onActivityTap" data-id="{{item.id}}" style="border-left-color: {{item.childColor}};">
-          <view class="ddi-time-block">
-            <text class="ddi-time">{{item.startTime}}</text>
-            <text class="ddi-dot" style="background: {{item.childColor}};"></text>
-            <text class="ddi-duration">{{item.durationText}}</text>
+        <view class="dd-row" wx:for="{{dayDetailRightItems}}" wx:key="instanceKey"
+              bindtap="onActivityTap" data-id="{{item.id}}">
+          <view class="dd-time-col">
+            <text class="dd-start">{{item.startTime}}</text>
+            <text class="dd-dur">{{item.durationText}}</text>
+            <text class="dd-end">↓ {{item.endTime}}</text>
           </view>
-          <view class="ddi-card" style="border-left-color: {{item.childColor}};">
-            <view class="ddi-card-title">{{item.title}}</view>
-            <view class="ddi-card-meta">
-              <view class="ddi-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
-                <text class="ddi-tag-icon">{{item.typeIcon}}</text>
-                <text class="ddi-tag-name">{{item.childShortName || item.childName}}</text>
+          <view class="dd-sep-bar" style="background: {{item.childColor}};">
+            <view class="dd-dot" style="background: {{item.childColor}};"></view>
+          </view>
+          <view class="dd-card">
+            <text class="dd-title">{{item.title}}</text>
+            <view class="dd-meta">
+              <view class="dd-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
+                <text class="dd-tag-icon">{{item.typeIcon}}</text>
+                <text class="dd-tag-name">{{item.typeName}}</text>
               </view>
-              <text class="ddi-card-extra" wx:if="{{item.location}}">{{item.location}}</text>
-              <text class="ddi-card-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
+              <text class="dd-child-name">{{item.childShortName || item.childName}}</text>
+            </view>
+            <view class="dd-extras">
+              <text class="dd-extra" wx:if="{{item.location}}">📍 {{item.location}}</text>
+              <text class="dd-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
             </view>
           </view>
         </view>
       </view>
     </view>
 
-    <!-- 单孩子/≥3孩子：单列时间块 -->
-    <view class="day-detail-list" wx:elif="{{dayDetailItems.length > 0}}">
-      <view class="day-detail-item" wx:for="{{dayDetailItems}}" wx:key="instanceKey"
-            bindtap="onActivityTap" data-id="{{item.id}}" style="border-left-color: {{item.childColor}};">
-        <view class="ddi-time-block">
-          <text class="ddi-time">{{item.startTime}}</text>
-          <text class="ddi-dot" style="background: {{item.childColor}};"></text>
-          <text class="ddi-duration">{{item.durationText}}</text>
+    <!-- 单孩子/无冲突日：通栏列表 -->
+    <view class="dd-list" wx:elif="{{dayDetailItems.length > 0}}">
+      <view class="dd-row" wx:for="{{dayDetailItems}}" wx:key="instanceKey"
+            bindtap="onActivityTap" data-id="{{item.id}}">
+        <view class="dd-time-col">
+          <text class="dd-start">{{item.startTime}}</text>
+          <text class="dd-dur">{{item.durationText}}</text>
+          <text class="dd-end">↓ {{item.endTime}}</text>
         </view>
-        <view class="ddi-card" style="border-left-color: {{item.childColor}};">
-          <view class="ddi-card-title">{{item.title}}</view>
-          <view class="ddi-card-meta">
-            <view class="ddi-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
-              <text class="ddi-tag-icon">{{item.typeIcon}}</text>
-              <text class="ddi-tag-name">{{item.childShortName || item.childName}}</text>
+        <view class="dd-sep-bar" style="background: {{item.childColor}};">
+          <view class="dd-dot" style="background: {{item.childColor}};"></view>
+        </view>
+        <view class="dd-card">
+          <text class="dd-title">{{item.title}}</text>
+          <view class="dd-meta">
+            <view class="dd-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
+              <text class="dd-tag-icon">{{item.typeIcon}}</text>
+              <text class="dd-tag-name">{{item.typeName}}</text>
             </view>
-            <text class="ddi-card-extra" wx:if="{{item.location}}">{{item.location}}</text>
-            <text class="ddi-card-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
+            <text class="dd-child-name">{{item.childShortName || item.childName}}</text>
+          </view>
+          <view class="dd-extras">
+            <text class="dd-extra" wx:if="{{item.location}}">📍 {{item.location}}</text>
+            <text class="dd-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
           </view>
         </view>
       </view>
@@ -395,7 +416,6 @@
     <view class="date-nav period-nav">
       <view class="nav-btn nav-btn-wide" bindtap="onPrevDate">‹ 上月</view>
       <view class="nav-current period-current">
-        <view class="nav-today">月视图</view>
         <view class="nav-date">{{dateTitle}}</view>
       </view>
       <view class="nav-btn nav-btn-wide" bindtap="onNextDate">下月 ›</view>
@@ -415,8 +435,8 @@
               wx:for="{{monthDays}}" wx:key="date"
               bindtap="onDayTap" data-date="{{item.date}}">
           <view class="mc-num">{{item.dayNum}}</view>
-          <!-- 2孩子时左右分列 -->
-          <view class="mc-events mc-events-split" wx:if="{{item.isTwoChildren}}">
+          <!-- 2孩子冲突日（当日多个孩子都有活动）：左右分栏短线 -->
+          <view class="mc-events mc-events-split" wx:if="{{item.needsSplit}}">
             <view class="mc-split-col mc-split-left">
               <view class="mc-event-bar" wx:for="{{item.leftBars}}" wx:key="index" wx:for-item="bar"
                     style="background: {{bar.color}};"></view>
@@ -426,8 +446,9 @@
                     style="background: {{bar.color}};"></view>
             </view>
           </view>
+          <!-- 单孩子/无冲突日：通栏彩色短线 -->
           <view class="mc-events" wx:else>
-            <view class="mc-event-bar mc-bar-{{bar.period}}" wx:for="{{item.eventBars}}" wx:key="index"
+            <view class="mc-event-bar" wx:for="{{item.eventBars}}" wx:key="index"
                   wx:for-item="bar" style="background: {{bar.color}};"></view>
           </view>
           <view class="mc-event-count" wx:if="{{item.eventCount > 0}}">{{item.eventCount}} 项</view>
@@ -435,7 +456,7 @@
       </view>
     </view>
 
-    <!-- v2: 该日活动 — 截图风格时间块+孩子分列（与周视图一致） -->
+    <!-- v2: 该日活动 — 截图风格（与周视图一致） -->
     <view class="section-title-row">
       <view class="section-title">该日活动</view>
       <view class="expand-toggle" bindtap="onToggleAllExpand">
@@ -444,70 +465,88 @@
       </view>
     </view>
 
-    <!-- 2孩子分列 -->
-    <view class="day-detail-split" wx:if="{{dayDetailIsTwoChildren && dayDetailItems.length > 0}}">
+    <!-- 多孩子冲突日：左右分栏 -->
+    <view class="dd-split" wx:if="{{dayDetailNeedsSplit && dayDetailItems.length > 0}}">
       <view class="dds-col">
-        <view class="day-detail-item" wx:for="{{dayDetailLeftItems}}" wx:key="instanceKey"
-              bindtap="onActivityTap" data-id="{{item.id}}" style="border-left-color: {{item.childColor}};">
-          <view class="ddi-time-block">
-            <text class="ddi-time">{{item.startTime}}</text>
-            <text class="ddi-dot" style="background: {{item.childColor}};"></text>
-            <text class="ddi-duration">{{item.durationText}}</text>
+        <view class="dd-row" wx:for="{{dayDetailLeftItems}}" wx:key="instanceKey"
+              bindtap="onActivityTap" data-id="{{item.id}}">
+          <view class="dd-time-col">
+            <text class="dd-start">{{item.startTime}}</text>
+            <text class="dd-dur">{{item.durationText}}</text>
+            <text class="dd-end">↓ {{item.endTime}}</text>
           </view>
-          <view class="ddi-card" style="border-left-color: {{item.childColor}};">
-            <view class="ddi-card-title">{{item.title}}</view>
-            <view class="ddi-card-meta">
-              <view class="ddi-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
-                <text class="ddi-tag-icon">{{item.typeIcon}}</text>
-                <text class="ddi-tag-name">{{item.childShortName || item.childName}}</text>
+          <view class="dd-sep-bar" style="background: {{item.childColor}};">
+            <view class="dd-dot" style="background: {{item.childColor}};"></view>
+          </view>
+          <view class="dd-card">
+            <text class="dd-title">{{item.title}}</text>
+            <view class="dd-meta">
+              <view class="dd-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
+                <text class="dd-tag-icon">{{item.typeIcon}}</text>
+                <text class="dd-tag-name">{{item.typeName}}</text>
               </view>
-              <text class="ddi-card-extra" wx:if="{{item.location}}">{{item.location}}</text>
-              <text class="ddi-card-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
+              <text class="dd-child-name">{{item.childShortName || item.childName}}</text>
+            </view>
+            <view class="dd-extras">
+              <text class="dd-extra" wx:if="{{item.location}}">📍 {{item.location}}</text>
+              <text class="dd-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
             </view>
           </view>
         </view>
       </view>
       <view class="dds-col">
-        <view class="day-detail-item" wx:for="{{dayDetailRightItems}}" wx:key="instanceKey"
-              bindtap="onActivityTap" data-id="{{item.id}}" style="border-left-color: {{item.childColor}};">
-          <view class="ddi-time-block">
-            <text class="ddi-time">{{item.startTime}}</text>
-            <text class="ddi-dot" style="background: {{item.childColor}};"></text>
-            <text class="ddi-duration">{{item.durationText}}</text>
+        <view class="dd-row" wx:for="{{dayDetailRightItems}}" wx:key="instanceKey"
+              bindtap="onActivityTap" data-id="{{item.id}}">
+          <view class="dd-time-col">
+            <text class="dd-start">{{item.startTime}}</text>
+            <text class="dd-dur">{{item.durationText}}</text>
+            <text class="dd-end">↓ {{item.endTime}}</text>
           </view>
-          <view class="ddi-card" style="border-left-color: {{item.childColor}};">
-            <view class="ddi-card-title">{{item.title}}</view>
-            <view class="ddi-card-meta">
-              <view class="ddi-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
-                <text class="ddi-tag-icon">{{item.typeIcon}}</text>
-                <text class="ddi-tag-name">{{item.childShortName || item.childName}}</text>
+          <view class="dd-sep-bar" style="background: {{item.childColor}};">
+            <view class="dd-dot" style="background: {{item.childColor}};"></view>
+          </view>
+          <view class="dd-card">
+            <text class="dd-title">{{item.title}}</text>
+            <view class="dd-meta">
+              <view class="dd-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
+                <text class="dd-tag-icon">{{item.typeIcon}}</text>
+                <text class="dd-tag-name">{{item.typeName}}</text>
               </view>
-              <text class="ddi-card-extra" wx:if="{{item.location}}">{{item.location}}</text>
-              <text class="ddi-card-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
+              <text class="dd-child-name">{{item.childShortName || item.childName}}</text>
+            </view>
+            <view class="dd-extras">
+              <text class="dd-extra" wx:if="{{item.location}}">📍 {{item.location}}</text>
+              <text class="dd-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
             </view>
           </view>
         </view>
       </view>
     </view>
 
-    <!-- 单孩子/≥3孩子：单列时间块 -->
-    <view class="day-detail-list" wx:elif="{{dayDetailItems.length > 0}}">
-      <view class="day-detail-item" wx:for="{{dayDetailItems}}" wx:key="instanceKey"
-            bindtap="onActivityTap" data-id="{{item.id}}" style="border-left-color: {{item.childColor}};">
-        <view class="ddi-time-block">
-          <text class="ddi-time">{{item.startTime}}</text>
-          <text class="ddi-dot" style="background: {{item.childColor}};"></text>
-          <text class="ddi-duration">{{item.durationText}}</text>
+    <!-- 单孩子/无冲突日：通栏列表 -->
+    <view class="dd-list" wx:elif="{{dayDetailItems.length > 0}}">
+      <view class="dd-row" wx:for="{{dayDetailItems}}" wx:key="instanceKey"
+            bindtap="onActivityTap" data-id="{{item.id}}">
+        <view class="dd-time-col">
+          <text class="dd-start">{{item.startTime}}</text>
+          <text class="dd-dur">{{item.durationText}}</text>
+          <text class="dd-end">↓ {{item.endTime}}</text>
         </view>
-        <view class="ddi-card" style="border-left-color: {{item.childColor}};">
-          <view class="ddi-card-title">{{item.title}}</view>
-          <view class="ddi-card-meta">
-            <view class="ddi-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
-              <text class="ddi-tag-icon">{{item.typeIcon}}</text>
-              <text class="ddi-tag-name">{{item.childShortName || item.childName}}</text>
+        <view class="dd-sep-bar" style="background: {{item.childColor}};">
+          <view class="dd-dot" style="background: {{item.childColor}};"></view>
+        </view>
+        <view class="dd-card">
+          <text class="dd-title">{{item.title}}</text>
+          <view class="dd-meta">
+            <view class="dd-tag" style="background: {{item.typeBg}}; color: {{item.typeFg}};">
+              <text class="dd-tag-icon">{{item.typeIcon}}</text>
+              <text class="dd-tag-name">{{item.typeName}}</text>
             </view>
-            <text class="ddi-card-extra" wx:if="{{item.location}}">{{item.location}}</text>
-            <text class="ddi-card-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
+            <text class="dd-child-name">{{item.childShortName || item.childName}}</text>
+          </view>
+          <view class="dd-extras">
+            <text class="dd-extra" wx:if="{{item.location}}">📍 {{item.location}}</text>
+            <text class="dd-extra" wx:if="{{item.assigneesText}}">{{item.assigneesText}}</text>
           </view>
         </view>
       </view>
